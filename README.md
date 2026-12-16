@@ -14,6 +14,8 @@ The GravityZone web console can open a remote shell on an endpoint, pull a file 
 
 Unofficial: not affiliated with or endorsed by Bitdefender. For defensive use on systems you are authorized to manage. Read the [disclaimer](#disclaimer-and-trademarks) before use.
 
+Blog post with a walkthrough and screenshots: [BDHelper: a Bitdefender GravityZone MCP server, REST API and dashboard](https://cln.io/blog/bdhelper-bitdefender-gravityzone-mcp-server/).
+
 **What it does**
 
 - **File retrieval from endpoints.** Pick a host, give a path; the file comes back through the console's remote shell, served as a password-protected ZIP. Requests go into a SQLite queue that checks the path exists first, waits for offline hosts and retries on a backoff (1 minute, growing to hourly) for 14 days by default. Uploads to an endpoint are queued the same way.
