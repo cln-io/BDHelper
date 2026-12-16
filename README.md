@@ -32,18 +32,106 @@ Not a replacement for the console: these are the things that were missing for da
 | Prove who downloaded what | – | Every request, retrieval and download in an audit log under the person's name; downloads always in a password ZIP |
 | Check the service itself | – | Status page, firewall check, verification report and a `doctor` CLI |
 
-**What it does**
+## Features
 
-- **File retrieval from endpoints.** Pick a host, give a path; the file comes back through the console's remote shell, served as a password-protected ZIP. Requests go into a SQLite queue that checks the path exists first, waits for offline hosts and retries on a backoff (1 minute, growing to hourly) for 14 days by default. Uploads to an endpoint are queued the same way.
-- **Host inventory and presence.** A local index of every endpoint (read from the console or the Public API) searchable by name, FQDN, IP or logged-in user, with per-column filters and sorting. Each sweep records who is online per weekday and hour, so once a pattern forms a waiting request shows *Usually online Mon–Fri 08:00–18:00 · next likely today 08:00 (82 %)*.
-- **Quarantine.** The last 30 days of the console's quarantine stored locally for instant filtering; retrieve a sample from the dashboard and download it, always inside a password ZIP, with every retrieval and download in the audit log.
-- **Bulk tag editor** (admins). Add and remove GravityZone tags on hosts picked from a filtered list or a pasted host list: a mandatory per-host before → after preview, a typed confirmation, the first host written and read back alone, then verified batches that stop at the first mismatch, a CSV report and a revert through the same preview.
-- **Custom detection rules.** The console's custom detection rules (Basic criteria, YARA, advanced queries) read into a local database, with search, filters and per-rule counts of the incidents each rule raised; a rule page shows its conditions and its incidents, linked to the host pages.
-- **Console activity.** The console's own user-activity log, read into a local database back through its full history, with an overview (logins, failed logins, new devices, changes, most active users) and the remote-shell sessions with their transcripts.
-- **Status and health.** One page for the console session, remote-shell readiness, queue, storage quota, background lanes and mail relay, plus a firewall reachability check, a read-only post-deploy verification report and a grouped error log you can export after weeks of running.
-- **Daily SOC digest.** One mail every morning (in `DIGEST_TIMEZONE`, default `PRESENCE_TIMEZONE`, else UTC) with the last 24 h: new incidents by severity and status, top hosts and detections, high-severity incidents still open and what changed, linked to the console and the dashboard; sent exactly once per day, previewable on the Status page. See [Daily SOC digest](#daily-soc-digest).
-- **Chat-client access (MCP).** Analysts ask a chat client such as LibreChat (directly or through LiteLLM) about incidents, hosts, quarantined files and custom detection rules; each person signs in with their own account (OAuth through Authentik), the tools read, except optional proposals (an incident note, a status or assignee change, a response action) that change nothing until a person approves them on the dashboard, and every tool call is audited as that person. See [MCP (OAuth)](#mcp-oauth).
-- **REST API with docs.** Devices, incidents (XDR/EDR alerts, process trees, response actions), quarantine, tasks, queues and the inventory; every public route is in an OpenAPI 3 spec generated from the code and served offline in Scalar, Swagger UI and Redoc.
+All hosts and users in the screenshots are invented. Configuration and details for each feature are further down.
+
+### File requests that wait for the host
+
+- Search the host, paste the path (quotes from Explorer's *Copy as path* are fine), add a reason, submit.
+- The path is checked first: a missing file or an access-denied fails at once with a clear message instead of retrying for days.
+- Host offline? The request waits and retries, every minute at first, then hourly, for up to 14 days.
+- Live status per request: queued, waiting for host, retrieving, ready, failed, cancelled, expired, with attempts and the next retry.
+- One mail when it is ready (or failed / expired), with the link. The file is never attached.
+- Downloads are always a password-protected ZIP. Stored files have a quota (2 GiB by default) and a retention (31 days), then the content is dropped and the request stays.
+- Uploads to an endpoint go through the same queue.
+- People see their own requests, admins see all of them.
+
+![File request waiting for a host](docs/screenshots/request-submitted-progress.png)
+
+### Host inventory that knows when a host is usually online
+
+- A local index of every endpoint, so search is instant: name, FQDN, IP or logged-in user.
+- Filters and sorting on every column: online state, OS, last seen, group, user, tag, hosts with waiting requests.
+- The whole view lives in the URL, so a filtered list can be shared as a link.
+- Every sweep records who is online per weekday and hour. After a while a waiting request says *usually online Mon-Fri 08:00-18:00, next likely today 08:00 (82 %)*.
+- A host page with everything known about it and a *Request file from this host* button.
+
+![Host inventory with filters](docs/screenshots/hosts-filtered-sorted.png)
+
+### Quarantine you can search
+
+- The last 30 days of the console's quarantine kept locally, so filtering by host, path or threat is instant.
+- Retrieve a sample from the list and download it, always inside a password ZIP.
+- Every retrieval and download is in the audit log with the person's name.
+
+![Quarantine list](docs/screenshots/quarantine-list.png)
+
+### Bulk tag editor with a preview and a way back
+
+- For admins. Pick hosts from a filtered list, or paste a host list.
+- Choose tags to add and tags to remove. Automatic tags are shown but never touched.
+- The preview is mandatory: totals per tag, skipped hosts with the reason, and every host's tags before and after.
+- You confirm by typing the number of hosts.
+- The first host is written alone and read back. Then verified batches that stop at the first mismatch.
+- A CSV report at the end, and a revert that goes through the same preview.
+
+![Bulk tag editor preview](docs/screenshots/tags-bulk-preview.png)
+
+### Custom detection rules with their incidents
+
+- All custom detection rules (basic criteria, YARA, advanced queries) in one searchable list.
+- Per rule: open and total incidents in the window, and when it last fired. Good for finding the noisy rule and the one that never fires.
+- A rule page shows the conditions, the automatic actions and the incidents it raised, linked to the host pages.
+
+![Custom detection rule with its incidents](docs/screenshots/rule-detail-incidents.png)
+
+### Console activity: who did what
+
+- The console's own user-activity log, read back through its full history.
+- An overview: logins, failed logins, logins from a new device, changes, most active users.
+- Remote-shell sessions as their own list: who, when, on which host, how long, with the stored transcript.
+- A Console tasks page: did that isolate or kill process actually run, what is still pending.
+
+![Console activity overview](docs/screenshots/console-activity.png)
+
+### Daily SOC digest
+
+- One mail every morning with the last 24 hours: new incidents by severity and status, what changed against the day before, top hosts and detections, high-severity incidents still open.
+- Sent exactly once per day, also with restarts or several replicas.
+- If the console can't be read, you get a short "unavailable" mail instead of a digest with wrong zeros.
+- Preview and *Send now* on the Status page. Weekends can be skipped.
+
+### Status, health and an error log
+
+- One Status page: console session, remote-shell readiness, queue, storage, background jobs, mail relay.
+- A health dot in the navbar on every page, with the reasons in its tooltip.
+- A firewall check that tests, without logging in, whether the container can reach everything it needs.
+- A verification report to run after a deploy. It is paste-safe: no user names, host names or paths.
+- An error log that groups repeated errors, keeps counts and versions, and exports to JSON or CSV after weeks of running.
+- A test-mail button, so the relay can be checked before real mails go out.
+- A `doctor` CLI in the image for when the web side is the thing that's broken.
+
+![Status page](docs/screenshots/status-overview.png)
+
+### Audit trail and sign-in
+
+- No accounts of its own: sign-in and groups come from your reverse proxy (forward auth).
+- Two groups: users see and manage their own requests, admins see everything and get the write features.
+- Every request, download, tag change, approval and MCP tool call is written to the audit log under the person's name.
+
+### REST API with docs
+
+- Devices, incidents, quarantine, tasks, queues and the inventory over a documented REST API.
+- OpenAPI 3 generated from the code, served offline in Scalar, Swagger UI and Redoc.
+
+
+### MCP server for chat clients
+
+- Analysts ask a chat client such as LibreChat (directly or through LiteLLM); each person signs in with their own account (OAuth) and every tool call is audited as that person.
+- 26 tools, 20 always on and read-only: incidents (list, summary, first look, raw detail with the process tree), indicators, stored-event search and host timelines, hosts, tags, policies, quarantine, blocklist, console tasks, detection rules, risk management, console activity.
+- Off by default, one switch each: Live Search (a read-only query on 1 to 5 named endpoints), proposals for incident notes, status and assignee, and proposals for response actions (kill a process, quarantine a file, blocklist a SHA-256, isolate a host, remove isolation; administrators only).
+- A proposal changes nothing: a person approves it on the dashboard, on a page that shows exactly what will be sent. See [MCP (OAuth)](#mcp-oauth).
 
 TypeScript on Node.js with Express, socket.io-client and SQLite. It ships as a Docker image (`clnio/bdhelper`) for Docker / Docker Swarm behind a reverse proxy with forward auth, which supplies sign-in, group membership and the identity recorded in the audit log.
 
