@@ -8,13 +8,29 @@
 
 # BDHelper: Bitdefender GravityZone MCP server, REST API and dashboard
 
-**BDHelper (BitDefender Helper tool) is an unofficial MCP server, REST API and web dashboard for Bitdefender GravityZone that does what the console can and its Public API cannot: pull files from endpoints, retrieve quarantined samples, edit tags in bulk, and keep track of hosts and of what the console's users did, and let an AI assistant answer questions about incidents over the Model Context Protocol (MCP).**
+**BDHelper (BitDefender Helper tool) is an unofficial MCP server, REST API and web dashboard for Bitdefender GravityZone that adds what an analyst team misses around the console: pull files from endpoints even when they are offline right now, retrieve quarantined samples, edit tags in bulk, and keep track of hosts and of what the console's users did, and let an AI assistant answer questions about incidents over the Model Context Protocol (MCP).**
 
-The GravityZone web console can open a remote shell on an endpoint, pull a file off it or hand you a quarantined sample; the Public API offers none of that. BitDefender Helper tool (`bdhelper`) signs in to the console as a service account (password and TOTP), automates the console's web interface, and puts that behind a documented REST API and a dashboard for analysts. "Keep the console open until that laptop comes back online" becomes a queued request that retries for up to 14 days and, with a mail relay configured, mails the requester when the file is ready. Incidents, hosts, quarantined files and custom detection rules can also be queried from a chat client through an optional MCP endpoint, as the signed-in person; optional, off-by-default tools let the chat client propose an incident note, a status or assignee change or a response action, which a person then approves on the dashboard.
+The GravityZone web console can open a remote shell on an endpoint, pull a file off it or hand you a quarantined sample, but it does so for one person, in one browser session, on a host that is online at that moment. BitDefender Helper tool (`bdhelper`) signs in to the console as a service account (password and TOTP), automates the console's web interface, and puts that behind a documented REST API and a dashboard for analysts. "Keep the console open until that laptop comes back online" becomes a queued request that retries for up to 14 days and, with a mail relay configured, mails the requester when the file is ready. Incidents, hosts, quarantined files and custom detection rules can also be queried from a chat client through an optional MCP endpoint, as the signed-in person; optional, off-by-default tools let the chat client propose an incident note, a status or assignee change or a response action, which a person then approves on the dashboard.
 
 Unofficial: not affiliated with or endorsed by Bitdefender. For defensive use on systems you are authorized to manage. Read the [disclaimer](#disclaimer-and-trademarks) before use.
 
 Blog post with a walkthrough and screenshots: [BDHelper: a Bitdefender GravityZone MCP server, REST API and dashboard](https://cln.io/blog/bdhelper-bitdefender-gravityzone-mcp-server/).
+
+## What BDHelper adds on top of GravityZone
+
+Not a replacement for the console: these are the things that were missing for day-to-day SOC work (as of December 2026, as far as the author could find).
+
+| You want to | With GravityZone alone | With BDHelper |
+|---|---|---|
+| Get a file from a laptop that is offline | Wait until it is online and try again yourself; a retrieved file is kept for 24 hours | A queued request that checks and retries for up to 14 days and mails you when the file is ready |
+| Know when that host will be back | Last-seen time | A learned weekly pattern per host: *usually online Mon–Fri 08:00–18:00, next likely today 08:00 (82 %)* |
+| Ask about incidents in a chat client | No MCP server from the vendor | An MCP server where every analyst signs in as themselves and every tool call is audited |
+| Let an assistant act | – | Proposals only: an incident note, status change or response action changes nothing until a person approves it |
+| Retag many hosts from a list | Per selection in the console | Paste a host list, per-host before → after preview, verified batches, CSV report, revert |
+| See which custom rule fires how often | Per incident | Per rule: its incidents and hosts on one page, with counts |
+| Start the day | Open the console | One morning mail with the last 24 h, sent exactly once |
+| Prove who downloaded what | – | Every request, retrieval and download in an audit log under the person's name; downloads always in a password ZIP |
+| Check the service itself | – | Status page, firewall check, verification report and a `doctor` CLI |
 
 **What it does**
 
