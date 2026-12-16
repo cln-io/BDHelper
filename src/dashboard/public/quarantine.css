@@ -1,0 +1,35 @@
+/* Quarantine tab (quarantine.js): the same table language as the requests table (style.css .edr-table):
+   one-line cells, the path takes the remaining width, numbers right-aligned in tabular figures. */
+.q-filters .q-search { flex: 1 1 16rem; min-width: 12rem; }
+.q-filters .q-pick { flex: 0 1 12rem; min-width: 8rem; }
+.q-filters .q-date { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; white-space: nowrap; }
+.q-filters .q-date input { width: 9.5rem; }
+
+.q-table th .q-sort { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; white-space: nowrap; cursor: pointer; }
+.q-table th .q-sort:hover, .q-table th .q-sort:focus-visible { color: var(--edr-primary); }
+.q-table th .q-sort::after { content: ""; display: inline-block; width: 0.9em; margin-left: 0.15rem; text-align: center; }
+.q-table th .q-sort.on::after { content: "\2193"; }
+.q-table th .q-sort.on.asc::after { content: "\2191"; }
+.q-table th.num .q-sort { text-align: right; }
+
+.q-table td.col-host .cell-trunc { max-width: 10rem; }
+.q-table td.col-threat .cell-trunc { max-width: 14rem; }
+.q-table td.col-status .status-sub { max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.q-table tbody tr.q-row { cursor: pointer; }
+.q-table.is-loading tbody { opacity: 0.55; transition: opacity 0.15s; }
+.q-table td.actions .row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.4rem; }
+.q-table td.actions .q-note { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-table .q-busy { white-space: nowrap; }
+.q-table tr.q-ready-flash > td { animation: q-ready 2.4s ease-out; }
+@keyframes q-ready { from { background: rgba(103, 191, 168, 0.28); } to { background: transparent; } }
+
+@media (max-width: 1440px) {
+  .q-table td.col-host .cell-trunc { max-width: 8rem; }
+  .q-table td.col-threat .cell-trunc { max-width: 10rem; }
+  .q-table td.col-status .status-sub { max-width: 9rem; }
+  .q-table td.actions .q-note { max-width: 9rem; }
+}
+
+.q-drawer { --bs-offcanvas-width: min(560px, 100vw); }
+.q-drawer .q-history-item { padding: 0.2rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.q-drawer .q-note { flex-basis: 100%; }

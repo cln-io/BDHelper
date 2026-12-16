@@ -1,0 +1,11 @@
+/* Errors card on the Status page (errors.js). */
+.err-q { max-width: 22rem; }
+.err-table tbody tr.err-row { cursor: pointer; }
+.err-table td.err-msg { white-space: normal; min-width: 18rem; max-width: 42rem; }
+.err-table .err-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.err-table .err-sub { font-size: 0.72rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.err-table tr.err-detail-row > td { white-space: normal; background: rgba(127, 127, 127, 0.04); }
+.err-detail { padding: 0.25rem 0.25rem 0.5rem; }
+.err-sample { border-top: 1px solid var(--border); padding-top: 0.5rem; margin-top: 0.5rem; }
+.err-pre { max-height: 14rem; margin: 0.25rem 0; }
+.err-context { max-height: 10rem; }

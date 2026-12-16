@@ -1,0 +1,67 @@
+/* Session-ended dialog, corner pill and "Signed back in" toast (session.js). Theme variables only, so the
+   gravityzone (blue) and brick themes and dark mode all style it. Amber = attention, not a failure (red). */
+.edr-session-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.edr-session-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 1.75rem 1.5rem 1rem;
+  background: var(--bg-card); color: var(--text);
+  border: 1px solid var(--border); border-top: 3px solid var(--edr-primary);
+  border-radius: var(--bs-border-radius, 4px);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+.edr-session-icon {
+  width: 56px; height: 56px; margin: 0 auto 1rem;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: rgba(251, 176, 59, 0.16); color: #c98300;
+}
+.edr-session-icon .lu { width: 26px; height: 26px; }
+.edr-session-title { font-size: 1.05rem; font-weight: 600; margin: 0 0 0.5rem; }
+.edr-session-text { color: var(--text-muted); font-size: 0.875rem; margin: 0 0 1.25rem; }
+.edr-session-actions { display: flex; gap: 0.5rem; }
+.edr-session-actions .btn { flex: 1; }
+.edr-session-later { margin-top: 0.5rem; color: var(--text-muted); font-size: 0.8rem; }
+
+.edr-session-pill, .edr-session-toast {
+  position: fixed; right: 16px; bottom: 16px; z-index: 1990;
+  display: flex; align-items: center; gap: 0.5rem;
+  max-width: calc(100vw - 32px);
+  padding: 0.45rem 0.85rem;
+  background: var(--bg-card); color: var(--text);
+  border: 1px solid rgba(251, 176, 59, 0.6); border-radius: 999px;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.35);
+  font-size: 0.8rem;
+}
+.edr-session-pill { cursor: pointer; }
+.edr-session-pill:hover, .edr-session-pill:focus-visible { border-color: #fbb03b; }
+.edr-session-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #fbb03b; }
+.edr-session-more { color: var(--edr-primary); font-weight: 600; }
+.edr-session-toast { border-color: var(--border); }
+.edr-session-toast .lu { color: #17a862; }
+
+html.dark .edr-session-icon { color: #fbb03b; }
+html.dark .edr-session-overlay { background: rgba(0, 0, 0, 0.6); }
+
+/* signed-in.html (the sign-in popup lands there and closes itself) */
+.edr-signed-in { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); }
+.edr-signed-in .edr-session-dialog { padding-bottom: 1.5rem; }
+.edr-signed-in .edr-session-icon { background: rgba(23, 168, 98, 0.14); color: #17a862; }
+
+/* "Reconnecting…" next to a view's "Updated …" text (refresh.js): a background refresh got no answer and is
+   retried quietly. Neutral, not an error: the data on screen is still what its "Updated" text says. */
+.edr-reconnect {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  margin-left: 0.5rem; color: var(--text-muted); white-space: nowrap;
+}
+.edr-reconnect::before {
+  content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%;
+  background: #fbb03b;
+  animation: edr-reconnect-pulse 1.6s ease-in-out infinite;
+}
+@keyframes edr-reconnect-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .edr-reconnect::before { animation: none; } }

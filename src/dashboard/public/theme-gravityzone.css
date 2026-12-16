@@ -1,0 +1,269 @@
+/*
+ * DASHBOARD_THEME=gravityzone (default): the design language of the GravityZone
+ * console this service fronts -- its palette (primary blue #009ee0, red accent
+ * #e90a0a, flat white panels on #f3f3f3, #f2f2f2 grid headers), Montserrat for
+ * headings/labels and IBM Plex Sans for body text, 2 px radii, 13 px body.
+ * Only colours, type and shapes are borrowed; no logos, icon fonts or names.
+ * Loaded after style.css (via /dashboard/theme.css): overrides variables and a
+ * few component rules, never structure.
+ */
+
+/* ── Tokens ── */
+:root {
+  --edr-primary: #009ee0;
+  --edr-dark: #008cc6;
+  --edr-darker: #00709e;
+  --edr-primary-rgb: 0, 158, 224;
+  --edr-accent: #e90a0a;
+  --gz-success: #12c763;
+  --gz-warning: #fbb03b;
+  --gz-info: #3fa9f5;
+  --gz-danger: #e90a0a;
+  --gz-grid-head: #f2f2f2;
+  --gz-grid-head-text: #616161;
+  --gz-radius: 2px;
+  --gz-font-body: "IBMPlex", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --gz-font-ui: "Montserrat", var(--gz-font-body);
+  --bg: #f3f3f3;
+  --bg-card: #fff;
+  --text: #4d4d4d;
+  --text-muted: #737373;
+  --border: #e6e6e6;
+  --table-hover: #e5f6ff;
+  --drop-border: #bababa;
+  --mono: "IBMPlex Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bs-body-font-family: var(--gz-font-body);
+  --bs-body-font-size: 0.8125rem;
+  --bs-body-color: #4d4d4d;
+  --bs-emphasis-color: #333;
+  --bs-emphasis-color-rgb: 51, 51, 51;
+  --bs-primary: #009ee0;
+  --bs-primary-rgb: 0, 158, 224;
+  --bs-danger: #e90a0a;
+  --bs-danger-rgb: 233, 10, 10;
+  --bs-success: #12c763;
+  --bs-success-rgb: 18, 199, 99;
+  --bs-warning: #fbb03b;
+  --bs-warning-rgb: 251, 176, 59;
+  --bs-info: #3fa9f5;
+  --bs-info-rgb: 63, 169, 245;
+  --bs-link-color: #009ee0;
+  --bs-link-color-rgb: 0, 158, 224;
+  --bs-link-hover-color: #00709e;
+  --bs-link-hover-color-rgb: 0, 112, 158;
+  --bs-border-color: #e6e6e6;
+  --bs-border-radius: 2px;
+  --bs-border-radius-sm: 2px;
+  --bs-border-radius-lg: 2px;
+  --bs-focus-ring-color: rgba(0, 158, 224, 0.25);
+}
+html.dark {
+  --bg: #1b1f24;
+  --bg-card: #23282f;
+  --text: #e6e9ed;
+  --text-muted: #9aa3ad;
+  --border: rgba(0, 158, 224, 0.25);
+  --table-hover: rgba(0, 158, 224, 0.12);
+  --drop-border: #4a525c;
+  --gz-grid-head: #2b3139;
+  --gz-grid-head-text: #9aa3ad;
+
+  --bs-body-bg: #23282f;
+  --bs-body-bg-rgb: 35, 40, 47;
+  --bs-body-color: #e6e9ed;
+  --bs-body-color-rgb: 230, 233, 237;
+  --bs-emphasis-color: #f5f7f9;
+  --bs-emphasis-color-rgb: 245, 247, 249;
+  --bs-secondary-color: #9aa3ad;
+  --bs-secondary-color-rgb: 154, 163, 173;
+  --bs-secondary-bg: #2b3139;
+  --bs-secondary-bg-rgb: 43, 49, 57;
+  --bs-tertiary-color: rgba(154, 163, 173, 0.6);
+  --bs-tertiary-bg: #20252b;
+  --bs-tertiary-bg-rgb: 32, 37, 43;
+  --bs-border-color: rgba(0, 158, 224, 0.25);
+  --bs-border-color-translucent: rgba(0, 158, 224, 0.2);
+  --bs-link-color: #3fa9f5;
+  --bs-link-color-rgb: 63, 169, 245;
+  --bs-link-hover-color: #50aff2;
+  --bs-link-hover-color-rgb: 80, 175, 242;
+}
+
+/* ── Type: IBM Plex body, Montserrat headings / UI labels ── */
+body { font-family: var(--gz-font-body); font-size: 0.8125rem; }
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6,
+.navbar, .nav-link, .btn, .form-label, .card-header, .offcanvas-title, .dropdown-item,
+.stat-title, .stat-value, .edr-kv > dt, .badge, .page-link {
+  font-family: var(--gz-font-ui);
+}
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .offcanvas-title { font-weight: 600; color: var(--text); }
+.h6, h6 { font-size: 0.875rem; }
+.offcanvas-title { font-size: 1.125rem; }
+.form-label { font-size: 0.75rem; font-weight: 600; color: var(--gz-grid-head-text); margin-bottom: 0.3rem; }
+.form-text { font-size: 0.75rem; color: var(--text-muted); }
+.btn { font-weight: 500; font-size: 0.8125rem; }
+.btn-sm { font-size: 0.75rem; }
+.badge { font-weight: 600; }
+
+/* ── Navbar: white top bar, 2 px blue rule, dark text (console header) ── */
+.navbar {
+  background: #fff !important;
+  border-bottom: 2px solid var(--edr-primary);
+  padding-top: 0; padding-bottom: 0;
+  --bs-navbar-nav-link-padding-x: 0.75rem;
+  --bs-navbar-color: #4d4d4d;
+  --bs-navbar-hover-color: #009ee0;
+  --bs-navbar-active-color: #4d4d4d;
+  --bs-navbar-brand-color: #4d4d4d;
+  --bs-navbar-brand-hover-color: #4d4d4d;
+}
+.navbar-brand { display: inline-flex; align-items: center; font-weight: 700; font-size: 1rem; letter-spacing: 0.01em; color: #4d4d4d; }
+.navbar-brand:hover, .navbar-brand:focus { color: #4d4d4d; }
+/* Links span the bar's full height so the active 2 px underline sits on the
+   blue rule (reads as a thicker rule under the current page, as in the console). */
+.navbar > .container-fluid { align-items: stretch; min-height: 46px; }
+.navbar > .container-fluid > .navbar-brand, .navbar > .container-fluid > .d-flex { align-self: center; }
+.navbar-nav { align-self: stretch; }
+.navbar-nav .nav-item { display: flex; }
+.navbar-nav .nav-link {
+  display: flex; align-items: center;
+  color: #4d4d4d; font-size: 0.8125rem; font-weight: 500; border-radius: 0;
+  padding: 0 0.75rem; border-bottom: 2px solid transparent;
+}
+.navbar-nav .nav-link:hover { color: var(--edr-primary); background: transparent; }
+.navbar-nav .nav-link.active { color: #4d4d4d; background: transparent; border-bottom-color: var(--edr-primary); }
+.navbar-nav .nav-link .lu { color: #7f7f7f; }
+.navbar-nav .nav-link.active .lu, .navbar-nav .nav-link:hover .lu { color: var(--edr-primary); }
+.navbar .btn-outline-light {
+  --bs-btn-color: #4d4d4d; --bs-btn-border-color: #bababa; --bs-btn-bg: transparent;
+  --bs-btn-hover-color: #4d4d4d; --bs-btn-hover-bg: #f1f1f1; --bs-btn-hover-border-color: #9a9a9a;
+  --bs-btn-active-color: #4d4d4d; --bs-btn-active-bg: #eaeaea; --bs-btn-active-border-color: #9a9a9a;
+  --bs-btn-focus-shadow-rgb: 0, 158, 224;
+}
+html.dark .navbar {
+  background: #23282f !important;
+  --bs-navbar-color: #e6e9ed; --bs-navbar-active-color: #e6e9ed; --bs-navbar-hover-color: #3fa9f5;
+  --bs-navbar-brand-color: #e6e9ed; --bs-navbar-brand-hover-color: #e6e9ed;
+}
+html.dark .navbar-brand, html.dark .navbar-brand:hover, html.dark .navbar-nav .nav-link, html.dark .navbar-nav .nav-link.active { color: #e6e9ed; }
+html.dark .navbar-nav .nav-link:hover { color: #3fa9f5; }
+html.dark .navbar-nav .nav-link .lu { color: #9aa3ad; }
+html.dark .navbar .btn-outline-light {
+  --bs-btn-color: #e6e9ed; --bs-btn-border-color: #4a525c;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: rgba(255, 255, 255, 0.06); --bs-btn-hover-border-color: #9aa3ad;
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: rgba(255, 255, 255, 0.1); --bs-btn-active-border-color: #9aa3ad;
+}
+/* The navbar's two lines (style.css): links span their line's height so the active 2 px underline closes the line;
+   line 2 a step quieter (smaller, lighter grey), same bar */
+edr-navbar .edr-nav { padding-top: 0; padding-bottom: 0; }
+edr-navbar .edr-nav-list .nav-item { align-items: stretch; }
+edr-navbar .edr-nav-list .nav-link { padding-top: 0; padding-bottom: 0; }
+edr-navbar .edr-nav-l2 .nav-link { color: #616161; font-weight: 400; }
+edr-navbar .edr-nav-l2 .nav-link.active { color: #4d4d4d; font-weight: 500; }
+html.dark edr-navbar .edr-nav-l2 .nav-link { color: #b4bcc5; }
+html.dark edr-navbar .edr-nav-l2 .nav-link.active { color: #e6e9ed; }
+edr-navbar .edr-nav-list .nav-link:hover { color: var(--edr-primary); }
+html.dark edr-navbar .edr-nav-list .nav-link:hover { color: #3fa9f5; }
+.dropdown-menu { --bs-dropdown-border-radius: 2px; --bs-dropdown-link-active-bg: #009ee0; --bs-dropdown-link-hover-bg: #e5f6ff; font-size: 0.8125rem; }
+html.dark .dropdown-menu { --bs-dropdown-link-hover-bg: rgba(0, 158, 224, 0.15); }
+
+/* ── Panels: flat, 1 px border, no shadow ── */
+.card { border: 1px solid var(--border); border-radius: var(--gz-radius); box-shadow: none; }
+.card > .card-header { border-bottom: 1px solid var(--border); border-radius: 0; }
+.card > .card-header:first-child { border-radius: var(--gz-radius) var(--gz-radius) 0 0; }
+.list-group { --bs-list-group-border-radius: 2px; }
+.host-results { box-shadow: 0 2px 5px rgba(0, 0, 0, 0.26); }
+.host-chip { border-radius: var(--gz-radius); background: #e5f6ff; border-color: #b0e0f7; }
+html.dark .host-chip { background: rgba(0, 158, 224, 0.12); border-color: rgba(0, 158, 224, 0.35); }
+.offcanvas.edr-drawer { border-left: 1px solid var(--border); }
+.alert { border-radius: var(--gz-radius); }
+.alert-danger { --bs-alert-bg: #ffc4c4; --bs-alert-border-color: #ff9f9f; --bs-alert-color: #8c0606; }
+html.dark .alert-danger { --bs-alert-bg: rgba(233, 10, 10, 0.15); --bs-alert-border-color: rgba(233, 10, 10, 0.4); --bs-alert-color: #ff8a8a; }
+
+/* ── Buttons ── */
+.btn { --bs-btn-border-radius: 2px; }
+.btn-sm { --bs-btn-border-radius: 2px; }
+.btn-edr:active, .btn-edr.active { background: var(--edr-darker); border-color: var(--edr-darker); color: #fff; }
+.btn-outline-secondary {
+  --bs-btn-color: #616161; --bs-btn-border-color: #bababa;
+  --bs-btn-hover-color: #4d4d4d; --bs-btn-hover-bg: #f1f1f1; --bs-btn-hover-border-color: #9a9a9a;
+  --bs-btn-active-color: #4d4d4d; --bs-btn-active-bg: #eaeaea; --bs-btn-active-border-color: #9a9a9a;
+}
+.btn-outline-danger {
+  --bs-btn-color: #e90a0a; --bs-btn-border-color: #e90a0a;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #e90a0a; --bs-btn-hover-border-color: #e90a0a;
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: #c00808; --bs-btn-active-border-color: #c00808;
+}
+.btn-link { --bs-btn-color: #009ee0; --bs-btn-hover-color: #00709e; }
+html.dark .btn-outline-danger { color: #ff6b6b; border-color: #ff6b6b; }
+html.dark .btn-outline-danger:hover { background: rgba(233, 10, 10, 0.2); color: #ff8a8a; }
+
+/* ── Form controls: 1 px #bababa, blue focus ring ── */
+.form-control, .form-select { border: 1px solid var(--drop-border); border-radius: var(--gz-radius); font-size: 0.8125rem; }
+.form-control.font-mono { font-size: 0.8125rem; }
+.form-control:hover:not(:focus), .form-select:hover:not(:focus) { border-color: #9a9a9a; }
+.form-control::placeholder { color: #9a9a9a; }
+.form-check-input { border-color: var(--drop-border); }
+.form-check-input[type="checkbox"]:not([role="switch"]) { border-radius: 2px; }
+
+/* ── Grids: #f2f2f2 header, 12 px uppercase Montserrat labels ── */
+/* Bootstrap 5.3 seeds table text from --bs-emphasis-color; use the theme text colour. */
+.table { --bs-table-color: var(--text); --bs-table-hover-color: var(--text); }
+.edr-table thead th {
+  background: var(--gz-grid-head); color: var(--gz-grid-head-text);
+  font-family: var(--gz-font-ui); font-size: 0.75rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.02em;
+  border-bottom: 1px solid #d9d9d9; padding-top: 0.45rem; padding-bottom: 0.45rem;
+}
+html.dark .edr-table thead th { background: var(--gz-grid-head); color: var(--gz-grid-head-text); border-bottom-color: var(--border); }
+.edr-table td { font-size: 0.8125rem; border-color: #eaeaea; }
+html.dark .edr-table td { border-color: var(--border); }
+.edr-table td.detail { font-size: 0.75rem; }
+.edr-table td.path { font-size: 0.78rem; } /* Plex Mono runs wide: this sits level with the 13 px body text */
+.table-hover > tbody > tr:hover > * { --bs-table-bg-state: #e5f6ff; }
+html.dark .table-hover > tbody > tr:hover > * { --bs-table-bg-state: rgba(0, 158, 224, 0.12); }
+
+/* ── Tabs / pagination in blue ── */
+.nav-tabs .nav-link { font-size: 0.8125rem; font-weight: 500; }
+.nav-tabs .nav-link.active { color: var(--edr-primary); font-weight: 600; }
+.pagination { --bs-pagination-border-radius: 2px; --bs-pagination-font-size: 0.8125rem; --bs-pagination-border-color: #d9d9d9; }
+
+/* ── Status badges: muted pattern, console hues ── */
+.badge { border-radius: var(--gz-radius); }
+.badge-muted-success { background: rgba(18, 199, 99, 0.14); color: #0b7a3c; }
+.badge-muted-danger { background: rgba(233, 10, 10, 0.1); color: #c00808; }
+.badge-muted-warning { background: rgba(251, 176, 59, 0.2); color: #8a5a00; }
+.badge-muted-secondary { background: rgba(127, 127, 127, 0.14); color: #616161; }
+.badge-muted-info { background: rgba(0, 158, 224, 0.12); color: #00709e; }
+.badge-muted-neutral { background: rgba(154, 154, 154, 0.18); color: #4d4d4d; }
+html.dark .badge-muted-success, [data-bs-theme="dark"] .badge-muted-success { background: rgba(18, 199, 99, 0.16); color: #4fdc8f; }
+html.dark .badge-muted-danger, [data-bs-theme="dark"] .badge-muted-danger { background: rgba(233, 10, 10, 0.18); color: #ff6b6b; }
+html.dark .badge-muted-warning, [data-bs-theme="dark"] .badge-muted-warning { background: rgba(251, 176, 59, 0.16); color: #fbb03b; }
+html.dark .badge-muted-secondary, [data-bs-theme="dark"] .badge-muted-secondary { background: rgba(154, 163, 173, 0.16); color: #9aa3ad; }
+html.dark .badge-muted-info, [data-bs-theme="dark"] .badge-muted-info { background: rgba(0, 158, 224, 0.18); color: #3fa9f5; }
+html.dark .badge-muted-neutral, [data-bs-theme="dark"] .badge-muted-neutral { background: rgba(186, 186, 186, 0.14); color: #bababa; }
+
+/* ── Status colours (dots, messages, progress) ── */
+.dot.online { background: var(--gz-success); }
+.dot.offline { background: var(--gz-danger); }
+html.dark .dot.offline { background: #ff6b6b; }
+.form-status.ok { color: #0b7a3c; }
+.form-status.err, .text-danger-muted, .status-error { color: #c00808; }
+html.dark .form-status.ok { color: #4fdc8f; }
+html.dark .form-status.err, html.dark .text-danger-muted, html.dark .status-error { color: #ff6b6b; }
+.edr-progress { border-radius: var(--gz-radius); background: #e6e6e6; }
+html.dark .edr-progress { background: rgba(255, 255, 255, 0.08); }
+.progress-bar.bg-edr { background-color: var(--edr-primary); }
+.progress-bar.bg-edr-success { background-color: var(--gz-success); }
+.progress-bar.bg-edr-warning { background-color: var(--gz-warning); }
+.progress-bar.bg-edr-danger { background-color: var(--gz-danger); }
+.progress-bar.bg-edr-muted { background-color: #b3b3b3; }
+.stat-title { color: var(--gz-grid-head-text); font-size: 0.75rem; }
+.archive-hint code, .path-block { border-radius: var(--gz-radius); }
+.archive-hint code { color: var(--edr-darker); }
+html.dark .archive-hint code { color: #3fa9f5; }
+
+/* Build badge on the white GravityZone top bar */
+.navbar .edr-build-badge { color: #616161; border-color: #bababa; opacity: 1; }
+html.dark .navbar .edr-build-badge { color: #9aa3ad; border-color: #4a535c; }

@@ -1,0 +1,149 @@
+name: Build and Push Docker Image
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/version.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/build-and-push-to-dockerhub.yml'
+  workflow_dispatch:
+
+# Least privilege for the workflow token; nothing here writes to the repository.
+permissions:
+  contents: read
+
+# One build per branch at a time; a newer push cancels the older queued/running one.
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: docker.io
+  IMAGE_NAME: clnio/bdhelper  # Change this to your Docker Hub repo
+
+jobs:
+  test:
+    # Only main, only the repository owner: a manual run from another branch, a run or re-run started by
+    # anyone else (another collaborator, a bot), or a copy of this repository under another owner is skipped.
+    if: >-
+      github.ref == 'refs/heads/main'
+      && github.repository_owner == 'cln-io'
+      && github.actor == 'cln-io'
+      && github.triggering_actor == 'cln-io'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+  build-and-push:
+    # Same guard as the test job (a skipped test job already skips this one; repeated so it holds on its own)
+    if: >-
+      github.ref == 'refs/heads/main'
+      && github.repository_owner == 'cln-io'
+      && github.actor == 'cln-io'
+      && github.triggering_actor == 'cln-io'
+    runs-on: ubuntu-24.04
+    needs: test
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: the release version's patch number is the commit count (a shallow clone would say 1)
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # <major>.<minor> from package.json + commit count of the built commit (src/server/version.ts);
+      # the script exits non-zero on a shallow clone, which fails the build instead of tagging a wrong number
+      - name: Compute release version
+        id: version
+        run: |
+          version=$(npm run -s version:print)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::unexpected version '$version'"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Release version $version (commit $(git rev-parse --short=7 HEAD))" >> "$GITHUB_STEP_SUMMARY"
+          echo "release version: $version"
+
+      - name: Build TypeScript
+        run: npm run build
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PAT }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            # Set latest tag for default branch
+            type=raw,value=latest,enable={{is_default_branch}}
+            # Set branch name for branches
+            type=ref,event=branch
+            # Set SHA prefix for all builds
+            type=sha,prefix={{branch}}-
+            # Release version <major>.<minor>.<commit count>, e.g. v1.1.412
+            type=raw,value=v${{ steps.version.outputs.version }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.version }}
+            GIT_SHA=${{ github.sha }}
+            BUILD_DATE=${{ github.event.head_commit.timestamp || github.run_started_at }}
+            IMAGE_TAG=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # - name: Update Docker Hub Description
+      #   uses: peter-evans/dockerhub-description@v4
+      #   with:
+      #     username: ${{ secrets.DOCKERHUB_USERNAME }}
+      #     password: ${{ secrets.DOCKERHUB_PAT }}
+      #     repository: ${{ env.IMAGE_NAME }}
+      #     readme-filepath: ./DOCKERHUB.md

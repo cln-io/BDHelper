@@ -1,0 +1,130 @@
+/* Hosts page (hostname index). The lu-monitor glyph lives in vendor/lucide-icons.css. */
+/* Bar above the table: the search over all columns first, then the match count + active filters as chips,
+   the filters without a column of their own (details, waiting requests) at the end; one line from 1280 px up
+   (only the chips wrap, inside their own area). */
+.hosts-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.6rem; }
+.hosts-toolbar .hosts-q { flex: 0 1 24rem; min-width: 14rem; }
+.hosts-toolbar .hosts-chips { flex: 1 1 12rem; min-width: 0; margin-bottom: 0; }
+.hosts-filters { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.75rem; margin: 0 0 0 auto; }
+.hosts-waiting { margin-right: 0; white-space: nowrap; flex: none; }
+.hosts-waiting .form-check-label { white-space: nowrap; }
+/* Column filters: a row in the table head above the sort headers; each control fills its column's width
+   (min-width 0: the control itself never widens it; the min-widths below are deliberate floors that keep a
+   control readable, about 70rem in all, so the table with Agent and Remote still fits at 1280 px) and a set filter is marked. */
+.hosts-table > thead > tr.hosts-filter-row > td {
+  background: var(--bg-card); border-bottom: 0; padding-top: 0.4rem; padding-bottom: 0.3rem; vertical-align: top;
+}
+.hosts-filter-row .form-control, .hosts-filter-row .form-select { width: 100%; min-width: 0; font-size: 0.78rem; }
+.hosts-filter-row .form-select { padding-right: 1.6rem; background-position: right 0.4rem center; text-overflow: ellipsis; }
+.hosts-filter.is-active { border-color: var(--edr-primary); box-shadow: inset 0 0 0 1px var(--edr-primary); }
+.hosts-table thead td.col-state { min-width: 7.25rem; } /* "Offline (1,234)": the options carry facet counts */
+.hosts-table thead td.col-name { min-width: 7.5rem; }
+.hosts-table thead td.col-ip { min-width: 7rem; }
+.hosts-table td.col-seen { min-width: 8rem; }
+.hosts-table thead td.col-os { min-width: 7rem; }
+.hosts-table thead td.col-group, .hosts-table thead td.col-user { min-width: 7rem; }
+.hosts-table thead td.col-agent { min-width: 7.75rem; } /* "7.10.1.42 (12)": longer versions end in an ellipsis */
+.hosts-table thead td.col-remote { min-width: 6.25rem; } /* "Yes (1,234)" */
+.hosts-seen-custom { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.25rem; }
+.hosts-seen-custom[hidden] { display: none; }
+.hosts-seen-amount { display: flex; gap: 0.25rem; }
+.hosts-seen-amount > * { flex: 1 1 0; }
+.hosts-seen-n { font-variant-numeric: tabular-nums; }
+/* Result count + active filters as removable chips (the request form's host chip), "Clear all" at the end. */
+.hosts-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; min-height: 1.9rem; }
+.hosts-count { color: var(--text-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; margin-right: 0.25rem; }
+.hosts-chip-list { display: contents; }
+.hosts-filter-chip { font-size: 0.78rem; padding-top: 0.1rem; padding-bottom: 0.1rem; max-width: 22rem; }
+.hosts-filter-chip .chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.hosts-clear { font-size: 0.78rem; padding: 0 0.25rem; }
+#hosts-body tr { cursor: pointer; }
+#hosts-body tr:focus-visible { outline: 2px solid var(--edr-primary); outline-offset: -2px; }
+#hosts-body .match { font-size: 0.7rem; }
+/* Table: one text line per row (even heights, the requests table's padding), every column truncates
+   with a tooltip, FQDN takes the remaining width so the table never grows wider than its card. */
+.hosts-table > * > tr > * { padding-left: 0.4rem; padding-right: 0.4rem; }
+.hosts-table > tbody > tr > td { height: 2.35rem; vertical-align: middle; }
+.hosts-table th.col-fqdn, .hosts-table td.col-fqdn { width: 100%; }
+.hosts-table td.col-fqdn { min-width: 8rem; max-width: 0; }
+.hosts-table td.col-fqdn .cell-trunc { max-width: 100%; }
+.hosts-table .col-name .cell-trunc { max-width: 12rem; }
+.hosts-table .col-os .cell-trunc { max-width: 11rem; }
+.hosts-table .col-group .cell-trunc { max-width: 9rem; }
+.hosts-table .col-user .cell-trunc { max-width: 9rem; }
+.hosts-table .col-agent .cell-trunc { max-width: 6.5rem; }
+.hosts-table .col-ip { font-variant-numeric: tabular-nums; }
+.hosts-table .col-state .state-label { color: var(--text-muted); font-size: 0.78rem; }
+/* Sortable headers: the whole label is a button; arrow on the active column, a faint mark elsewhere. */
+.hosts-table thead th[data-sort] { padding-top: 0; padding-bottom: 0; }
+.sort-btn {
+  display: inline-flex; align-items: center; gap: 0.25rem; width: 100%; padding: 0.45rem 0; margin: 0;
+  border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; white-space: nowrap; cursor: pointer;
+}
+.sort-btn:hover, .hosts-table th.sorted .sort-btn { color: var(--edr-primary); }
+.sort-btn:focus-visible { outline: 2px solid var(--edr-primary); outline-offset: -2px; border-radius: 2px; }
+.sort-btn .sort-ind { font-size: 0.8em; opacity: 0.35; }
+.hosts-table th.sorted .sort-ind { opacity: 1; }
+@media (max-width: 1279.98px) {
+  .hosts-table .col-wide { display: none; } /* Agent version and remote access are in the side panel */
+}
+@media (max-width: 1399.98px) {
+  /* 1280-1399 px: all ten columns with a filter each; tighter floors so the table stays inside the card */
+  .hosts-table .col-agent .cell-trunc { max-width: 5.5rem; }
+  .hosts-table .col-name .cell-trunc { max-width: 9rem; }
+  .hosts-table .col-name .host:has(.match) .cell-trunc { max-width: 6rem; } /* a search's match badge takes the rest */
+  .hosts-table td.col-fqdn { min-width: 6rem; }
+  .hosts-table .col-os .cell-trunc { max-width: 8rem; }
+  .hosts-table .col-group .cell-trunc, .hosts-table .col-user .cell-trunc { max-width: 7rem; }
+  .hosts-table thead td.col-state { min-width: 6.5rem; }
+  .hosts-table thead td.col-agent { min-width: 6.5rem; }
+  .hosts-table thead td.col-ip { min-width: 6.5rem; }
+  .hosts-table thead td.col-group, .hosts-table thead td.col-user { min-width: 6.5rem; }
+}
+.host-json {
+  max-height: 22rem; overflow: auto; font-size: 0.75rem; padding: 0.5rem 0.75rem; margin: 0;
+  background: rgba(127, 127, 127, 0.08); border: 1px solid var(--border); border-radius: 2px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+/* Tags column (chips, the first two + "+N"; automatic tags outlined, ids missing from the catalogue dashed) and the
+   selection column. From 1280 px up the Tags column is shown (narrower chips below 1400 px); below 1280 px it hides
+   with Agent / Remote, the tags stay in the side panel and the tag filter in the URL / chips. */
+.tag-chips { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.2rem; max-width: 100%; overflow: hidden; vertical-align: middle; }
+.tag-chip {
+  display: inline-block; max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0.05rem 0.45rem; border-radius: 1rem; font-size: 0.72rem; line-height: 1.35;
+  background: rgba(var(--edr-primary-rgb), 0.12); color: var(--text); border: 1px solid rgba(var(--edr-primary-rgb), 0.25);
+}
+.tag-chip.tag-auto { background: transparent; border-color: rgba(var(--edr-primary-rgb), 0.55); }
+.tag-chip.tag-unknown { background: transparent; border-style: dashed; border-color: var(--text-muted); color: var(--text-muted); }
+.tag-more { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.edr-kv .tag-chips { flex-wrap: wrap; overflow: visible; }
+.edr-kv .tag-chip { max-width: 16rem; }
+.hosts-table .col-tags { max-width: 13rem; }
+.hosts-table thead td.col-tags { min-width: 8rem; }
+.hosts-table .col-sel { width: 1.6rem; min-width: 1.6rem; padding-right: 0; }
+/* The checkbox column only in bulk mode (inventory.js renderBulk) */
+.hosts-table:not(.is-bulk) .col-sel { display: none; }
+.hosts-table th.col-sel, .hosts-table td.col-sel { vertical-align: middle; }
+.hosts-table .col-sel .form-check-input { margin: 0; cursor: pointer; }
+.hosts-selbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; margin: 0 0 0.6rem; padding: 0.4rem 0.75rem;
+  border: 1px solid rgba(var(--edr-primary-rgb), 0.35); background: rgba(var(--edr-primary-rgb), 0.06); border-radius: var(--gz-radius, 2px); font-size: 0.8rem;
+}
+.hosts-selbar[hidden] { display: none; }
+.hosts-selbar .lu { color: var(--edr-primary); }
+.hosts-selbar-count { font-variant-numeric: tabular-nums; }
+.hosts-selbar-notice { color: var(--text-muted); }
+.hosts-selbar-actions { margin-left: auto; display: inline-flex; gap: 0.4rem; }
+@media (max-width: 1399.98px) {
+  .hosts-table .tag-chip { max-width: 5rem; }
+  .hosts-table .col-name .cell-trunc { max-width: 7.75rem; }
+  .hosts-table thead td.col-remote { min-width: 5.5rem; }
+  .hosts-table thead td.col-state { min-width: 6.25rem; }
+  .hosts-table thead td.col-tags { min-width: 6.5rem; }
+  .hosts-table .col-os .cell-trunc { max-width: 6.5rem; }
+  .hosts-table .col-group .cell-trunc, .hosts-table .col-user .cell-trunc { max-width: 6rem; }
+  .hosts-table thead td.col-group, .hosts-table thead td.col-user, .hosts-table thead td.col-os { min-width: 6rem; }
+}
+@media (max-width: 1279.98px) {
+  .hosts-table .col-tags { display: none; } /* below 1280 px the tags are in the side panel only */
+}

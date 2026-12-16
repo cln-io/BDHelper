@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Setup · BitDefender Helper tool</title>
+  <link rel="icon" href="/dashboard/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/dashboard/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/dashboard/apple-touch-icon.png">
+  <link rel="stylesheet" href="/dashboard/vendor/bootstrap.css">
+  <link rel="stylesheet" href="/dashboard/vendor/lucide-icons.css">
+  <link rel="stylesheet" href="/dashboard/vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="/dashboard/style.css">
+  <link rel="stylesheet" href="/dashboard/theme.css">
+  <link rel="stylesheet" href="/setup/setup.css">
+  <script src="/dashboard/components/edr-navbar.js"></script>
+  <script src="/dashboard/vendor/bootstrap.bundle.js" defer></script>
+  <script src="/setup/setup.js" defer></script>
+</head>
+<body>
+  <edr-navbar></edr-navbar>
+  <div id="toasts" class="edr-toasts" aria-live="assertive"></div>
+
+  <div class="container-fluid pb-4">
+    <div id="global-error" class="alert alert-danger py-2" role="alert" hidden></div>
+    <div class="d-flex align-items-center mb-3">
+      <h1 class="h5 mb-0"><i class="lu lu-settings me-2"></i>Setup</h1>
+      <span class="small text-muted ms-3">Validate GravityZone console credentials live and generate the deployment configuration. Nothing here changes the running server.</span>
+    </div>
+
+    <div class="row g-4 align-items-start">
+      <!-- Left: credentials form -->
+      <div class="col-xl-5 col-lg-5">
+        <div class="card">
+          <div class="card-header bg-white">
+            <h2 id="cred-title" class="h6 mb-0"><i class="lu lu-key-round me-2"></i>Console credentials</h2>
+          </div>
+          <div class="card-body">
+            <form id="cred-form" novalidate autocomplete="off" aria-labelledby="cred-title">
+              <div class="mb-3">
+                <label for="baseUrl" class="form-label">Console URL</label>
+                <input id="baseUrl" name="baseUrl" class="form-control font-mono" type="url" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="https://console.example.com" maxlength="512">
+                <div class="form-text">Origin only, no path. Becomes <code>BITDEFENDER_BASE_URL</code>.</div>
+                <div class="invalid-feedback d-block field-error" data-for="baseUrl"></div>
+              </div>
+
+              <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input id="username" name="username" class="form-control" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="256" placeholder="svc-account@example.com">
+                <div class="invalid-feedback d-block field-error" data-for="username"></div>
+              </div>
+
+              <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <div class="input-group">
+                  <input id="password" name="password" class="form-control font-mono" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="1024">
+                  <button id="pw-toggle" class="btn btn-outline-secondary" type="button" aria-label="Show password" title="Show password"><i class="lu lu-eye"></i></button>
+                </div>
+                <div class="form-check mt-2 small">
+                  <input id="passwordIsBase64" class="form-check-input" type="checkbox">
+                  <label class="form-check-label" for="passwordIsBase64">Password is already base64 (as stored in <code>BITDEFENDER_PASSWORD</code>)</label>
+                </div>
+                <div class="invalid-feedback d-block field-error" data-for="password"></div>
+              </div>
+
+              <div class="mb-3">
+                <label for="mfaSeed" class="form-label">MFA seed</label>
+                <div class="input-group">
+                  <input id="mfaSeed" name="mfaSeed" class="form-control font-mono" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="512" placeholder="Base32 seed or otpauth:// URI">
+                  <button id="seed-toggle" class="btn btn-outline-secondary" type="button" aria-label="Show MFA seed" title="Show MFA seed"><i class="lu lu-eye"></i></button>
+                </div>
+                <div class="form-text">The TOTP secret of the service account (shown when 2FA was enrolled). Spaces are ignored.</div>
+                <div class="invalid-feedback d-block field-error" data-for="mfaSeed"></div>
+              </div>
+
+              <div class="mb-3">
+                <label for="wsUrl" class="form-label">WebSocket URL <span class="text-muted">(optional)</span></label>
+                <input id="wsUrl" name="wsUrl" class="form-control font-mono" type="url" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="512" placeholder="discovered from getProductInfo when empty">
+                <div class="invalid-feedback d-block field-error" data-for="wsUrl"></div>
+              </div>
+
+              <fieldset class="mb-3 border rounded p-2">
+                <legend class="form-label small mb-1 float-none w-auto px-1">GravityZone Public API <span class="text-muted">(optional, hostname index without the console login)</span></legend>
+                <div class="mb-2">
+                  <label for="apiUrl" class="form-label small mb-1">API URL</label>
+                  <input id="apiUrl" name="apiUrl" class="form-control form-control-sm font-mono" type="url" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="512" placeholder="console URL when empty (cloud: https://cloudgz.gravityzone.bitdefender.com)">
+                  <div class="invalid-feedback d-block field-error" data-for="apiUrl"></div>
+                </div>
+                <div class="mb-2">
+                  <label for="apiKey" class="form-label small mb-1">API key</label>
+                  <div class="input-group input-group-sm">
+                    <input id="apiKey" name="apiKey" class="form-control font-mono" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="512" placeholder="empty: test the running BITDEFENDER_API_KEY">
+                    <button id="apikey-toggle" class="btn btn-outline-secondary" type="button" aria-label="Show API key" title="Show API key"><i class="lu lu-eye"></i></button>
+                  </div>
+                  <div class="invalid-feedback d-block field-error" data-for="apiKey"></div>
+                  <div class="form-text">Becomes <code>BITDEFENDER_API_URL</code> / <code>BITDEFENDER_API_KEY</code> (the aliases <code>ENRICHER_BITDEFENDER_URL</code> / <code>ENRICHER_BITDEFENDER_API_KEY</code> work too). The key needs the Network and General APIs.</div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <button id="apikey-test" type="button" class="btn btn-outline-secondary btn-sm"><i class="lu lu-key me-1"></i>Test API key</button>
+                  <span id="apikey-status" class="small" role="status"></span>
+                </div>
+                <div id="apikey-result" class="small mt-2" hidden></div>
+              </fieldset>
+
+              <div class="mb-3">
+                <div class="form-check small">
+                  <input id="tlsInsecure" class="form-check-input" type="checkbox">
+                  <label class="form-check-label" for="tlsInsecure">Accept invalid TLS certificates (<code>BITDEFENDER_TLS_INSECURE=true</code>, last resort)</label>
+                </div>
+                <div class="form-check small">
+                  <input id="plaintextLogin" class="form-check-input" type="checkbox">
+                  <label class="form-check-label" for="plaintextLogin">Send plaintext credentials (<code>BITDEFENDER_PLAINTEXT_LOGIN=true</code>, to tell an encryption problem from wrong credentials)</label>
+                </div>
+                <div class="form-check form-switch small">
+                  <input id="wsProbe" class="form-check-input" type="checkbox" role="switch" checked>
+                  <label class="form-check-label" for="wsProbe">Socket.IO probe (5 s connect + authenticate, no shell)</label>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="submit" class="btn btn-edr" data-diag="form"><i class="lu lu-play me-1"></i>Check the form values</button>
+                <button type="button" class="btn btn-outline-secondary" data-diag="running"><i class="lu lu-server me-1"></i>Check the running configuration</button>
+                <button type="button" class="btn btn-outline-danger" id="reset-login" title="Clear the login block, log in once with the running configuration and start the scheduled work"><i class="lu lu-refresh-cw me-1"></i>Retry login &amp; start jobs</button>
+                <span id="form-status" class="form-status small" role="status"></span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div class="col-xl-7 col-lg-7">
+        <div class="card mb-4">
+          <div class="card-header bg-white d-flex align-items-center">
+            <h2 class="h6 mb-0"><i class="lu lu-clock me-2"></i>MFA seed check</h2>
+            <span id="seed-badge" class="badge badge-muted-secondary ms-auto">no seed</span>
+          </div>
+          <div class="card-body">
+            <div id="totp-empty" class="text-muted small">Type or paste the MFA seed: the current code appears here so you can compare it with the authenticator app before any login.</div>
+            <div id="totp-box" class="totp-box" hidden>
+              <svg class="totp-ring" viewBox="0 0 40 40" aria-hidden="true">
+                <circle class="totp-ring-bg" cx="20" cy="20" r="17"></circle>
+                <circle id="totp-ring-fg" class="totp-ring-fg" cx="20" cy="20" r="17"></circle>
+              </svg>
+              <div>
+                <div id="totp-code" class="totp-code font-mono" aria-live="polite"></div>
+                <div class="small text-muted"><span id="totp-left"></span> s left · next <span id="totp-next" class="font-mono"></span></div>
+                <div class="progress edr-progress mt-2 totp-bar" role="progressbar" aria-label="Seconds left in the 30 s window">
+                  <div id="totp-bar" class="progress-bar bg-edr"></div>
+                </div>
+              </div>
+            </div>
+            <div id="totp-reason" class="small text-danger-muted mt-2" hidden></div>
+          </div>
+        </div>
+
+        <div id="diagnose" class="card mb-4 diag-card" aria-live="polite">
+          <div class="card-header bg-white d-flex align-items-center flex-wrap gap-2">
+            <h2 class="h6 mb-0"><i class="lu lu-stethoscope me-2"></i>Diagnose</h2>
+            <span id="diag-source" class="small text-muted"></span>
+            <span id="diag-pill" class="badge badge-muted-secondary" hidden></span>
+            <span id="diag-elapsed" class="small text-muted ms-auto"></span>
+          </div>
+          <div class="card-body pb-2">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <button type="button" class="btn btn-edr btn-sm" data-diag="form"><i class="lu lu-play me-1"></i>Check the form values</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-diag="running"><i class="lu lu-server me-1"></i>Check the running configuration</button>
+              <div class="form-check form-switch small mb-0 ms-auto">
+                <input id="diag-verbose" class="form-check-input" type="checkbox" role="switch" checked>
+                <label class="form-check-label" for="diag-verbose">Verbose (evidence expanded)</label>
+              </div>
+            </div>
+            <div id="diag-error" class="alert alert-danger py-2 px-3 small mb-2" role="alert" hidden></div>
+            <div id="diag-target" class="diag-target small" hidden></div>
+            <div id="diag-cause" class="diag-cause" hidden></div>
+          </div>
+          <div id="diag-empty" class="edr-empty">Check the form values (before deploying) or the running configuration: config, DNS, TCP, TLS, HTTP, login with 2FA, one device read and the WebSocket host, step by step.</div>
+          <ol id="diag-steps" class="diag-steps" hidden></ol>
+          <div id="diag-headline" class="diag-headline" hidden></div>
+          <div id="diag-warnings" class="px-3 pb-2 small text-danger-muted" hidden></div>
+          <div class="card-footer bg-white d-flex flex-wrap align-items-center gap-2">
+            <button id="diag-copy" type="button" class="btn btn-outline-secondary btn-sm" disabled><i class="lu lu-copy me-1"></i>Copy report as JSON</button>
+            <button id="bundle-copy" type="button" class="btn btn-outline-secondary btn-sm"><i class="lu lu-clipboard-list me-1"></i>Copy diagnostics</button>
+            <button id="bundle-download" type="button" class="btn btn-outline-secondary btn-sm"><i class="lu lu-download me-1"></i>Download .json</button>
+            <span id="bundle-status" class="small text-muted" role="status"></span>
+          </div>
+        </div>
+
+        <div id="state-card" class="card mb-4">
+          <div class="card-header bg-white d-flex align-items-center gap-2">
+            <h2 class="h6 mb-0"><i class="lu lu-activity me-2"></i>State: why is nothing moving?</h2>
+            <span id="state-pill" class="badge badge-muted-secondary">…</span>
+            <span id="state-generated" class="small text-muted ms-auto"></span>
+            <button id="state-refresh" type="button" class="btn btn-outline-secondary btn-sm" title="Refresh" aria-label="Refresh state"><i class="lu lu-refresh-cw"></i></button>
+          </div>
+          <div id="state-body" class="card-body small"></div>
+        </div>
+
+        <div id="apply-card" class="card mb-4" hidden>
+          <div class="card-header bg-white d-flex align-items-center">
+            <h2 class="h6 mb-0"><i class="lu lu-file-code me-2"></i>Apply</h2>
+            <span id="apply-stale" class="badge badge-muted-warning ms-2" hidden>form changed since validation</span>
+            <span class="small text-muted ms-auto">Composed in this browser from what you typed; the server never echoes secrets.</span>
+          </div>
+          <div class="card-body">
+            <div class="config-block mb-3">
+              <div class="config-head">
+                <span class="fw-semibold small"><i class="lu lu-file-code me-1"></i>.env</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-reveal="env"><i class="lu lu-eye me-1"></i>Reveal</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-copy="env"><i class="lu lu-copy me-1"></i>Copy</button>
+              </div>
+              <pre id="out-env" class="config-pre font-mono"></pre>
+            </div>
+            <div class="config-block mb-3">
+              <div class="config-head">
+                <span class="fw-semibold small"><i class="lu lu-box me-1"></i>Docker Swarm secrets (deploy/swarm/bdhelper.md)</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-reveal="swarm"><i class="lu lu-eye me-1"></i>Reveal</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-copy="swarm"><i class="lu lu-copy me-1"></i>Copy</button>
+              </div>
+              <pre id="out-swarm" class="config-pre font-mono"></pre>
+            </div>
+            <div class="config-block">
+              <div class="config-head">
+                <span class="fw-semibold small"><i class="lu lu-file-code me-1"></i>bdhelper.yml environment (non-secret)</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-copy="yml"><i class="lu lu-copy me-1"></i>Copy</button>
+              </div>
+              <pre id="out-yml" class="config-pre font-mono"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header bg-white d-flex align-items-center">
+            <h2 class="h6 mb-0"><i class="lu lu-server me-2"></i>Current configuration</h2>
+            <span id="current-host" class="small text-muted ms-2"></span>
+            <button id="current-refresh" type="button" class="btn btn-outline-secondary btn-sm ms-auto" title="Refresh" aria-label="Refresh"><i class="lu lu-refresh-cw"></i></button>
+          </div>
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-2 mb-3 small">
+              <span class="text-muted">Shared console session:</span>
+              <span id="current-session" class="badge badge-muted-secondary">…</span>
+              <span id="current-checked" class="text-muted"></span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm edr-table mb-0">
+                <thead><tr><th>Variable</th><th>State</th><th>Source</th><th>Value</th></tr></thead>
+                <tbody id="current-body"></tbody>
+              </table>
+            </div>
+            <div class="form-text">Values never leave the server: only set/unset, the source (<code>env</code> or <code>/run/secrets</code>) and the length.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,241 @@
+version: '3.7'
+
+services:
+
+  # -------------------------------------------------------------------------
+  # BitDefender Helper tool — REST wrapper + file-request dashboard
+  # -------------------------------------------------------------------------
+  web:
+    image: registry.example.test/clnio/bdhelper:latest
+
+    networks:
+      # Only the shared Traefik network: a single-service stack needs no private
+      # overlay. Traefik (another stack) can reach the container only through it.
+      - proxy
+      # SMTP: the swarm's postfix relay (hostname `postfix`) only resolves on the external `smtp-relay`
+      # overlay. Without this line every send fails with EDNS.
+      - smtp-relay
+
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          # SQLite volumes (queue + dashboard) are node-local: pin to one node.
+          - node.hostname == SWARM-NODE-1.EXAMPLE.TEST
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=proxy"
+        - "traefik.http.routers.bdhelper.rule=Host(`bdhelper.example.test`)"
+        - "traefik.http.routers.bdhelper.entrypoints=web"
+        - "traefik.http.routers.bdhelper.middlewares=https_redirect"
+        - "traefik.http.routers.bdhelper-secured.rule=Host(`bdhelper.example.test`)"
+        - "traefik.http.routers.bdhelper-secured.entrypoints=websecure"
+        - "traefik.http.routers.bdhelper-secured.tls=true"
+        - "traefik.http.services.bdhelper.loadbalancer.server.port=3000"
+        - "traefik.http.middlewares.https_redirect.redirectscheme.scheme=https"
+        - "traefik.http.middlewares.https_redirect.redirectscheme.permanent=true"
+        # SSO via authentik: the app has no auth of its own; the dashboard reads
+        # X-Authentik-* headers for identity. Never expose this router without it.
+        - "traefik.http.routers.bdhelper-secured.middlewares=sso-auth@swarm"
+        # MCP endpoint (docs/mcp.md; off until MCP_ENABLED below is "true"). A SECOND router for /mcp and the
+        # OAuth metadata only, WITHOUT sso-auth (the client sends its own bearer token, which the app checks)
+        # and without compression (streamed answers). Its middleware blanks the X-Authentik-* headers a client could
+        # forge (the app removes them on these paths too). Priority above the main router so these paths never get
+        # the forward auth. Mind the websecure entrypoint's 60 s readTimeout: tools stop at MCP_TOOL_TIMEOUT_MS (45 s).
+        # - "traefik.http.routers.bdhelper-mcp.rule=Host(`bdhelper.example.test`) && (Path(`/mcp`) || PathPrefix(`/.well-known/oauth-protected-resource`))"
+        # - "traefik.http.routers.bdhelper-mcp.priority=10000"
+        # - "traefik.http.routers.bdhelper-mcp.entrypoints=websecure"
+        # - "traefik.http.routers.bdhelper-mcp.tls=true"
+        # - "traefik.http.routers.bdhelper-mcp.service=bdhelper"
+        # - "traefik.http.routers.bdhelper-mcp.middlewares=bdhelper-mcp-strip"
+        # - "traefik.http.middlewares.bdhelper-mcp-strip.headers.customrequestheaders.X-authentik-username="
+        # - "traefik.http.middlewares.bdhelper-mcp-strip.headers.customrequestheaders.X-authentik-groups="
+        # - "traefik.http.middlewares.bdhelper-mcp-strip.headers.customrequestheaders.X-authentik-email="
+        # - "traefik.http.middlewares.bdhelper-mcp-strip.headers.customrequestheaders.X-authentik-name="
+        # - "traefik.http.middlewares.bdhelper-mcp-strip.headers.customrequestheaders.X-authentik-uid="
+
+    environment:
+      # -- Server ----------------------------------------------------------
+      NODE_ENV: "production"
+      PORT: "3000"
+      LOG_LEVEL: "info"
+      # -- Proxy & TLS (console is internal; keep it off the proxy) --------
+      HTTP_PROXY: "http://proxy.example.com:8080"
+      HTTPS_PROXY: "http://proxy.example.com:8080"
+      NO_PROXY: "*.example.test,.example.test,localhost,127.0.0.1"
+      NODE_USE_ENV_PROXY: "1"
+      NODE_EXTRA_CA_CERTS: "/run/secrets/ca_certificates"
+      # -- GravityZone console ---------------------------------------------
+      BITDEFENDER_BASE_URL: "https://console.example.test"
+      # Each variable takes a plain value, or leave it "" and the app reads the
+      # Swarm secret with the SAME name from /run/secrets/<NAME>.
+      BITDEFENDER_USERNAME: ""
+      BITDEFENDER_PASSWORD: ""            # base64 of the password
+      BITDEFENDER_MFA_SEED: ""            # base32 TOTP seed
+      # -- GravityZone Public API (hostname index without the console login) --
+      # Same console host; the key can be shared with other services (the secret bitdefender_api_key is
+      # mounted below as /run/secrets/BITDEFENDER_API_KEY). INVENTORY_SOURCE=auto uses it when set.
+      BITDEFENDER_API_URL: "https://console.example.test"
+      BITDEFENDER_API_KEY: ""             # from /run/secrets/BITDEFENDER_API_KEY
+      INVENTORY_SOURCE: "auto"
+      # -- Remote shell / downloads ----------------------------------------
+      ALLOW_EXEC: "false"                 # POST /api/devices/:id/exec stays off unless needed
+      DOWNLOAD_ARCHIVE_PASSWORD: "infected"
+      DOWNLOAD_PRECHECK_PATH: "true"
+      # -- Storage (SQLite on the external volume) -------------------------
+      # Every database lands in DATA_DIR (the image's default is /app/data, this volume): queue.db, dashboard.db,
+      # quarantine.db, inventory.db, presence.db, errors.db (+ login-rejects.json, console-session.json: the console
+      # session and device id, live credentials, mode 0600; CONSOLE_SESSION_PERSIST=false keeps them in memory only). Stated here for clarity;
+      # the per-file *_DB_PATH variables are optional overrides and not needed.
+      DATA_DIR: "/app/data"
+      # Restarts resume the console session / log in as the known device (no "new device" login each redeploy)
+      CONSOLE_SESSION_PERSIST: "true"
+      ERROR_LOG_RETENTION_DAYS: "90"
+      # Hostname index cadence (sized for tens of thousands of endpoints): full sweep every hour (also the presence sample behind the
+      # "usually online" ETA), details 50 per 5 min (7-day TTL), live online check of hosts with
+      # waiting requests every 30 min. A longer INVENTORY_REFRESH_MIN (e.g. 360) cuts console traffic but thins the presence patterns.
+      INVENTORY_REFRESH_MIN: "60"
+      INVENTORY_DETAILS_PER_SYNC: "50"
+      INVENTORY_DETAILS_REFRESH_MIN: "5"
+      INVENTORY_DETAILS_TTL_MIN: "10080"
+      INVENTORY_DETAILS_BUDGET_SEC: "120"
+      INVENTORY_PRESENCE_REFRESH_MIN: "30"
+      INVENTORY_PRESENCE_MAX_HOSTS: "50"
+      # Zones: the operators' zone for the weekday/hour presence buckets (and the digest default), and the console's
+      # own local zone, in which it reports lastSync / activity / task times without an offset. Both default to UTC.
+      # PRESENCE_TIMEZONE: "Europe/Amsterdam"
+      # PRESENCE_LASTSYNC_TIMEZONE: "Europe/Amsterdam"   # default: PRESENCE_TIMEZONE
+      # Quarantine tab list: the whole last 30 days kept in QUARANTINE_DB_PATH; first pass 20 pages of 100 per 15 s
+      # tick until complete, then the newest records every 5 min (0 = on demand) and a full re-read every 6 h
+      QUARANTINE_SYNC_INTERVAL_SEC: "300"
+      QUARANTINE_MAX_PAGES: "20"
+      QUARANTINE_FULL_PASS_SEC: "21600"
+      QUARANTINE_MAX_RECORDS: "50000"
+      # Console activity (page reachable by URL only): the console's user-activity log read every 5 min into
+      # /app/data/activity.db; first run reads 30 days back, then the whole history once (backwards, a few pages a
+      # minute); kept forever (0; was 365 before the full-history read); remote-shell session logs fetched too
+      ACTIVITY_SYNC_INTERVAL_SEC: "300"
+      ACTIVITY_BACKFILL_DAYS: "30"
+      ACTIVITY_RETENTION_DAYS: "0"
+      ACTIVITY_FULL_HISTORY: "true"
+      ACTIVITY_SESSION_LOGS: "true"
+      # Bulk tag editor (Hosts / Tags pages, admins): custom tags only, canary first, read-back after every batch;
+      # TAGS_WRITE_ENABLED=false is the kill switch (all tag write routes 403, a running operation waits)
+      TAGS_WRITE_ENABLED: "true"
+      TAGS_BATCH_SIZE: "50"
+      TAGS_VERIFY_TIMEOUT_SEC: "90"
+      TAGS_MAX_HOSTS_PER_OPERATION: "2000"
+      TAGS_OPERATION_RETENTION_DAYS: "365"
+      STORAGE_QUOTA_BYTES: "2147483648"   # 2 GiB of retrieved files
+      STORAGE_RETENTION_DAYS: "31"
+      QUEUE_EXPIRES_IN_DAYS: "14"        # a waiting request keeps trying this long (content retention above counts from completion)
+      # -- Dashboard (identity from authentik forward-auth headers) --------
+      DASHBOARD_REQUIRE_AUTH: "true"
+      DASHBOARD_USER_GROUP: ""            # empty = any SSO user may request files
+      DASHBOARD_ADMIN_GROUP: "edr-admins"
+      DASHBOARD_THEME: "gravityzone"
+      AUTHENTIK_LOGOUT_URL: "https://sso.example.test/application/o/bdhelper/end-session/"
+      # -- SMTP / operator alerts ------------------------------------------
+      # The six lines below use the common SMTP_* names, values and formats, so an existing SMTP block of
+      # another stack can be pasted unchanged. Relay: a postfix stack on the `smtp-relay` network (port 25,
+      # no auth, no TLS), which relays to smtp.example.com and only accepts senders @example.com.
+      # bdhelper mails the requester of each file.
+      SMTP_SERVER: "postfix"
+      SMTP_PORT: 25
+      SMTP_AUTHENTICATION: "none"
+      SMTP_ENABLE_STARTTLS_AUTO: "false"
+      SMTP_DOMAIN: "mail.example.com"
+      EMAIL_FROM_ADDRESS: "bdhelper@example.com"
+      # bdhelper-only mail settings. With SMTP_SERVER set, request notifications (mail to the
+      # requester when a file is ready / failed / expired) are ON by default; no
+      # MAIL_ENABLED line is needed. To test the relay first (Status page > Mail > "Send test mail")
+      # without mailing requesters, uncomment MAIL_ENABLED: "false" and remove it afterwards.
+      # MAIL_ENABLED: "false"
+      MAIL_BASE_URL: "https://bdhelper.example.test"   # links in the mails
+      # MAIL_BCC: "<ops-mailbox>@example.com"  # placeholder: optional copy of every notification
+      # MAIL_SUBJECT_PREFIX: "[bdhelper]"         # default
+      # -- Daily SOC digest (README "Daily SOC digest"): one mail per morning, off by default --
+      # DIGEST_ENABLED: "true"
+      # DIGEST_TIME: "07:30"                         # wall clock in DIGEST_TIMEZONE
+      # DIGEST_TIMEZONE: "Europe/Amsterdam"          # default: PRESENCE_TIMEZONE, else UTC
+      # DIGEST_RECIPIENTS: "<soc-team-list>@example.com"  # placeholder: the only recipients
+      # DIGEST_SKIP_WEEKENDS: "false"
+      # DIGEST_INCLUDE_ORGANIZATION_INCIDENTS: "false"  # default: MCP_INCLUDE_ORGANIZATION_INCIDENTS
+      # DIGEST_CATCH_UP_HOURS: "6"                   # down at the time: still sent up to 6 h later
+      # DIGEST_ON_FAILURE: "notice"                  # console unreadable: short "unavailable" mail (or skip)
+      # -- MCP endpoint (docs/mcp.md; uncomment together with the bdhelper-mcp router above) --
+      # Tokens of the dedicated Authentik provider "bdhelper MCP" (client id = MCP_RESOURCE_URL, RS256 key).
+      # LiteLLM calling the service by its internal name: put that name in MCP_ALLOWED_HOSTS.
+      # MCP_ENABLED: "true"
+      # MCP_RESOURCE_URL: "https://bdhelper.example.test/mcp"
+      # MCP_ISSUER: "https://sso.example.test/application/o/bdhelper-mcp/"
+      # MCP_JWKS_URL: "https://sso.example.test/application/o/bdhelper-mcp/jwks/"
+      # MCP_REQUIRED_SCOPE: "bdhelper-mcp"
+      # MCP_USER_GROUP: ""                # optional: narrows DASHBOARD_USER_GROUP for the MCP endpoint
+      # MCP_ALLOWED_HOSTS: "bdhelper_web" # the service name LiteLLM uses on the shared network
+      # MCP_RATE_LIMIT_PER_MIN: "120"
+      # MCP_INCLUDE_ORGANIZATION_INCIDENTS: "false" # default: list_incidents without type/host = endpoint incidents only
+      # MCP_LIVE_SEARCH_ENABLED: "false"     # true = run_live_query runs SQL ON named endpoints (audited); off by default
+      # MCP_LIVE_SEARCH_MAX_ENDPOINTS: "5"   # endpoints per run (1-50)
+      # MCP_LIVE_SEARCH_MAX_RUNS: "5"        # runs per user per 10 minutes
+      # MCP_COMPANION_MISP_SERVER: "misp"     # workflow prompts: threat-intel MCP server name in the chat client; none = not connected
+      # MCP_COMPANION_SPLUNK_SERVER: "splunk" # workflow prompts: log-search MCP server name; unset = generic wording
+      # MCP_PROMPT_COMPANION_HINTS: "Log search: endpoint logs are in index=endpoint." # one line, max 500 chars
+      # MCP_WRITE_ACTIONS_ENABLED: "false"   # true = propose_incident_note; a person approves each note on /dashboard/actions
+      # MCP_WRITE_ACTIONS_TTL_MIN: "30"      # minutes a proposal can be approved (5-1440)
+      # MCP_WRITE_ACTIONS_MAX_PENDING: "10"  # pending proposals per user
+      # MCP_WRITE_ACTIONS_MAX_PER_HOUR: "20" # proposals per user per hour
+      # MCP_WRITE_ACTIONS_RETENTION_DAYS: "31" # days decided actions stay in the table (0 = keep); audit events stay
+      # MCP_RESPONSE_ACTIONS_ENABLED: "false" # true (with write actions) = propose_response_action (kill, quarantine, blocklist hash, isolate, remove isolation), admins only
+      # MCP_RESPONSE_ACTIONS_MAX_PENDING: "2" # pending response actions per administrator
+      # MCP_RESPONSE_ACTIONS_MAX_PER_HOUR: "3" # response-action proposals per administrator per hour
+      # MCP_RESPONSE_ISOLATE_DENY_HOSTS: ""  # hosts never isolated through MCP, e.g. "DC-* SRV-CORE-??"
+      # -- Diagnostics (off; enable + set token only while troubleshooting) -
+      ALLOW_DIAGNOSE: "false"
+      DIAGNOSE_TOKEN: ""                  # from /run/secrets/DIAGNOSE_TOKEN
+
+    volumes:
+      - bdhelper-data:/app/data
+
+    secrets:
+      - ca_certificates
+      - source: ca_certificates
+        target: /usr/local/share/ca-certificates/custom/ca_certificates.crt
+        mode: 0444
+      - source: ca_certificates
+        target: /etc/ssl/certs/ca_certificates.pem
+        mode: 0444
+      - BITDEFENDER_USERNAME
+      - BITDEFENDER_PASSWORD
+      - BITDEFENDER_MFA_SEED
+      # The Public API key, mounted under our variable name (one secret can serve several services)
+      - source: bitdefender_api_key
+        target: BITDEFENDER_API_KEY
+        mode: 0400
+      - DIAGNOSE_TOKEN
+
+volumes:
+  bdhelper-data:
+    external: true
+
+networks:
+  proxy:
+    external: true
+  smtp-relay:
+    external: true
+
+secrets:
+  ca_certificates:
+    external: true
+  BITDEFENDER_USERNAME:
+    external: true
+  BITDEFENDER_PASSWORD:
+    external: true
+  BITDEFENDER_MFA_SEED:
+    external: true
+  bitdefender_api_key:
+    external: true
+  DIAGNOSE_TOKEN:
+    external: true

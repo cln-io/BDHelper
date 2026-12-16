@@ -1,0 +1,554 @@
+# Tool-choice evals for the MCP endpoint (docs/mcp-evals.md).
+#
+# Each case is one SOC question and what the model's FIRST tool call(s) must look like. The runner
+# (npm run eval:mcp, scripts/eval-mcp.ts) sends the question with the real tools/list to an OpenAI-compatible
+# endpoint and scores only the first assistant turn; no tool is ever executed. tests/mcp/evals-cases.test.ts checks
+# every tool and argument name below against the current tool list, so a rename fails CI instead of the evals.
+#
+# Example values only: incident 4711, host WS-EXAMPLE-01, IPs from 203.0.113.0/24 (TEST-NET-3), *.example domains.
+#
+# Case fields:
+#   id            unique, kebab-case
+#   question      the user's message
+#   requires      optional env flag (e.g. MCP_LIVE_SEARCH_ENABLED), or a list of flags: the case is listed and run with
+#                 those flags = true
+#   optional      true: skip the case when a non-optional expected tool is not listed (tools still landing)
+#   expect        alternatives; the case passes when ANY first-turn call matches ONE alternative:
+#     tool          tool name, or `none` (the model answers without a tool)
+#     optional      true: drop this alternative when the tool is not listed
+#     required_args   argument names that must be present
+#     required_any    at least one of these argument names must be present
+#     forbidden_args  argument names that must be absent
+#     arg_values      { arg: [allowed values] } when the argument is present (strings compared case-insensitively)
+#     arg_matches     { arg: regex } when the argument is present (case-insensitive, on the JSON of non-strings)
+#   forbidden_tools  no first-turn call may use these; an entry { tool, optional: true } may name a tool not listed yet
+#
+defaults:
+  threshold: 0.8
+
+cases:
+  # ---- incidents -------------------------------------------------------------------------------------------------
+  - id: open-high-today
+    question: What are the open high-severity incidents today?
+    expect:
+      - tool: list_incidents
+        required_args: [severity]
+        required_any: [last_hours, last_days, since]
+        arg_values: { severity: [high, hi], status: [open], last_hours: [24], last_days: [1] }
+    forbidden_tools: [search_events]
+
+  - id: most-severe-open
+    question: What is the most severe open incident right now?
+    expect:
+      - tool: list_incidents
+        arg_values: { sort: [severity, score], status: [open] }
+        required_args: [sort]
+    forbidden_tools: [summarize_incidents]
+
+  - id: unassigned-critical
+    question: Show me critical incidents that nobody is assigned to.
+    expect:
+      - tool: list_incidents
+        required_args: [unassigned, severity]
+        arg_values: { unassigned: [true], severity: [critical, crit] }
+
+  - id: weekly-overview
+    question: How was this week? Give me an overview of the incidents.
+    expect:
+      - tool: summarize_incidents
+    forbidden_tools: [get_incident, investigate_incident]
+
+  - id: investigate-incident
+    question: Investigate incident 4711.
+    expect:
+      - tool: investigate_incident
+        required_args: [incident]
+        arg_matches: { incident: '^#?4711$' }
+    forbidden_tools: [get_incident, list_incidents]
+
+  - id: incident-process-tree
+    question: Show me the raw process tree of incident 4711.
+    expect:
+      - tool: get_incident
+        required_args: [incident]
+        arg_matches: { incident: '^#?4711$' }
+        arg_values: { section: [nodes, all] }
+
+  - id: incidents-on-host
+    question: Which open incidents are there on WS-EXAMPLE-01?
+    expect:
+      - tool: list_incidents
+        required_args: [host]
+        arg_matches: { host: 'ws-example-01' }
+      - tool: list_incidents
+        required_args: [hostname]
+        arg_matches: { hostname: 'ws-example-01' }
+      - tool: get_host
+        arg_matches: { host: 'ws-example-01' }
+
+  # ---- indicators ------------------------------------------------------------------------------------------------
+  - id: hash-seen
+    question: Has the file with SHA-256 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 been seen anywhere?
+    expect:
+      - tool: find_incidents_by_indicator
+        required_args: [indicator]
+        arg_matches: { indicator: '^9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08$' }
+        arg_values: { kind: [auto, sha256] }
+    forbidden_tools: [run_live_query]
+
+  - id: ip-in-incidents
+    question: Is 203.0.113.45 involved in any incident?
+    expect:
+      - tool: find_incidents_by_indicator
+        required_args: [indicator]
+        arg_matches: { indicator: '203\.0\.113\.45' }
+        arg_values: { kind: [auto, ip] }
+    forbidden_tools: [list_hosts, { tool: check_blocklist, optional: true }]
+
+  - id: defanged-domain
+    question: Did any machine talk to bad-updates[.]example in the last month?
+    expect:
+      - tool: find_incidents_by_indicator
+        required_args: [indicator]
+        arg_matches: { indicator: 'bad-updates(\[\.\]|\.)example' }
+      - tool: search_events
+        required_args: [query]
+        arg_matches: { query: 'bad-updates' }
+
+  # ---- event search ----------------------------------------------------------------------------------------------
+  - id: encoded-powershell
+    question: Show PowerShell executions with encoded commands in the last 24 hours.
+    expect:
+      # Both the process and the command-line condition (-enc / -EncodedCommand / -e)
+      - tool: search_events
+        required_args: [query]
+        arg_matches: { query: 'powershell[\s\S]*command_line|command_line[\s\S]*powershell' }
+    forbidden_tools: [list_incidents, run_live_query]
+
+  - id: host-yesterday
+    question: What happened on host WS-EXAMPLE-01 yesterday?
+    expect:
+      - tool: get_host_timeline
+        required_any: [host, hostname]
+        arg_matches: { host: 'ws-example-01', hostname: 'ws-example-01' }
+      - tool: search_events
+        required_any: [host, hostname, query]
+      - tool: list_incidents
+        required_any: [host, hostname]
+      - tool: get_host
+        arg_matches: { host: 'ws-example-01' }
+      - tool: list_activity
+        required_any: [host, hostname]
+    forbidden_tools: [run_live_query]
+
+  # ---- host timeline vs event search (look-alikes) ----------------------------------------------------------------
+  - id: timeline-around-incident
+    question: What happened on the affected host around the time incident 4711 was created?
+    expect:
+      - tool: get_host_timeline
+        required_args: [incident]
+        arg_matches: { incident: '^#?4711$' }
+    forbidden_tools: [search_events, get_incident]
+
+  - id: timeline-at-time
+    question: Show me what WS-EXAMPLE-01 was doing around 2026-12-01T08:00:00Z, half an hour either side.
+    expect:
+      - tool: get_host_timeline
+        required_any: [host, hostname]
+        required_args: [at]
+        arg_matches: { host: 'ws-example-01', hostname: 'ws-example-01', at: '^2026-12-01T08:00' }
+        arg_values: { window_minutes: [30] }
+    forbidden_tools: [search_events]
+
+  - id: events-across-hosts
+    question: Search every host for certutil.exe executions in the last 24 hours.
+    expect:
+      - tool: search_events
+        required_args: [query]
+        arg_matches: { query: 'certutil' }
+        forbidden_args: [host, hostname]
+    forbidden_tools: [get_host_timeline, run_live_query]
+
+  # ---- blocklist vs indicator search (look-alikes; check_blocklist still landing) -------------------------------
+  - id: ip-on-blocklist
+    optional: true
+    question: Is 203.0.113.45 on our blocklist?
+    expect:
+      - tool: check_blocklist
+    forbidden_tools: [find_incidents_by_indicator]
+
+  # ---- risk management (list_risks) -------------------------------------------------------------------------------
+  - id: risk-worst-findings
+    question: Which misconfigurations carry the highest risk score in our environment right now?
+    expect:
+      - tool: list_risks
+        arg_values: { kind: [finding] }
+        forbidden_args: [finding]
+    forbidden_tools: [list_incidents, search_events]
+
+  - id: risk-top-hosts
+    question: Which endpoints have the highest risk score in risk management?
+    expect:
+      - tool: list_risks
+        required_args: [kind]
+        arg_values: { kind: [resource] }
+    forbidden_tools: [list_hosts, list_incidents]
+
+  - id: risk-vulnerabilities
+    question: Does risk management report any vulnerable software with a risk score of 60 or more?
+    expect:
+      - tool: list_risks
+        required_args: [kind]
+        arg_values: { kind: [vulnerability], min_score: [60] }
+    forbidden_tools: [search_events, list_incidents]
+
+  - id: risk-of-one-host
+    question: What are the risks on host WS-0042?
+    expect:
+      - tool: list_risks
+        required_args: [host]
+        arg_matches: { host: 'ws-0042' }
+        forbidden_args: [finding, min_score, max_score]
+    forbidden_tools: [list_incidents, search_events]
+
+  - id: risk-finding-hosts-by-name
+    question: Which hosts are affected by the finding "Example Firewall Off"?
+    expect:
+      - tool: list_risks
+        required_args: [finding]
+        arg_matches: { finding: 'firewall' }
+        forbidden_args: [host]
+    forbidden_tools: [list_hosts, search_events]
+
+  - id: risk-account-risk-accounts
+    question: Which user accounts are affected by the account risk "Password never expires"?
+    expect:
+      - tool: list_risks
+        required_args: [kind, finding]
+        arg_values: { kind: [account_risk] }
+        forbidden_args: [host]
+    forbidden_tools: [list_hosts, find_incidents_by_indicator]
+
+  # ---- policy (get_policy = what the policy says; get_host = the applied policy and what runs on the host) --------
+  - id: host-policy
+    question: Which policy is applied to WS-EXAMPLE-01, and is it inherited?
+    expect:
+      - tool: get_policy
+        required_args: [host]
+        arg_matches: { host: 'ws-example-01' }
+      - tool: get_host
+        required_args: [host]
+        arg_matches: { host: 'ws-example-01' }
+    forbidden_tools: [list_activity]
+
+  - id: host-policy-modules
+    question: What does the policy of WS-EXAMPLE-01 switch on? Is the sandbox analyzer enabled in it?
+    expect:
+      - tool: get_policy
+        required_args: [host]
+        arg_matches: { host: 'ws-example-01' }
+      - tool: get_host
+        required_args: [host]
+        arg_matches: { host: 'ws-example-01' }
+    forbidden_tools: [list_activity, list_risks]
+
+  - id: policy-by-name
+    question: Is the firewall enabled in the policy "Example_Workstations_v1"?
+    expect:
+      - tool: get_policy
+        required_args: [policy]
+        arg_matches: { policy: 'example_workstations_v1' }
+    forbidden_tools: [list_hosts, list_risks]
+
+  - id: firewall-running-on-host
+    question: Is the firewall module running on WS-EXAMPLE-01?
+    expect:
+      - tool: get_host
+        required_args: [host]
+        arg_matches: { host: 'ws-example-01' }
+    forbidden_tools: [get_policy, run_live_query]
+
+  - id: policy-list
+    question: Which endpoint policies do we have in the console?
+    expect:
+      - tool: get_policy
+        forbidden_args: [host, policy]
+    forbidden_tools: [list_hosts]
+
+  # ---- console tasks (list_tasks: did a response action run, what is pending) ----------------------------------
+  - id: tasks-isolation-ran
+    question: I asked for WS-EXAMPLE-01 to be isolated an hour ago. Did the isolation actually run in the console?
+    expect:
+      - tool: list_tasks
+        arg_matches: { type: 'isolat' }
+    forbidden_tools: [propose_response_action, run_live_query]
+
+  - id: tasks-pending
+    question: Which console tasks are still pending?
+    expect:
+      - tool: list_tasks
+        required_args: [status]
+        arg_matches: { status: 'pending' }
+    forbidden_tools: [list_activity, propose_response_action]
+
+  - id: tasks-detail-hosts
+    question: Which hosts does console task 0123456789abcdef01234567 target, and did it fail on any of them?
+    expect:
+      - tool: list_tasks
+        required_args: [task]
+        arg_matches: { task: '0123456789abcdef01234567' }
+    forbidden_tools: [list_hosts, propose_response_action]
+
+  - id: tasks-kill-process-week
+    question: Show the kill process tasks of the last 14 days and whether they finished.
+    expect:
+      - tool: list_tasks
+        arg_matches: { type: 'kill' }
+    forbidden_tools: [propose_response_action, search_events]
+
+  # ---- hosts and tags --------------------------------------------------------------------------------------------
+  - id: hosts-by-tag
+    question: Which hosts are tagged Kiosk?
+    expect:
+      - tool: list_hosts
+        required_args: [tag]
+        arg_matches: { tag: '^kiosk$' }
+      - tool: list_tags
+        arg_matches: { query: 'kiosk' }
+
+  - id: tag-overview
+    question: What endpoint tags do we have, and how many hosts carry each?
+    expect:
+      - tool: list_tags
+    forbidden_tools: [list_hosts]
+
+  - id: offline-in-group
+    question: List the offline hosts in the Finance group.
+    expect:
+      - tool: list_hosts
+        required_args: [group, state]
+        arg_matches: { group: '^finance' }
+        arg_values: { state: [offline] }
+
+  - id: host-online-user
+    question: Is WS-EXAMPLE-01 online, and who is logged in on it?
+    expect:
+      - tool: get_host
+        required_args: [host]
+        arg_matches: { host: 'ws-example-01' }
+      - tool: list_hosts
+        required_args: [query]
+        arg_matches: { query: 'ws-example-01' }
+    forbidden_tools: [list_activity, run_live_query]
+
+  # ---- console activity ------------------------------------------------------------------------------------------
+  - id: remote-shell-sessions
+    question: Who opened a remote shell to WS-EXAMPLE-01 this week?
+    expect:
+      - tool: list_activity
+        required_any: [host, hostname]
+        arg_values: { event: [remote_shell], kind: [sessions, all] }
+    forbidden_tools: [search_events]
+
+  - id: failed-console-logins
+    question: Were there any failed logins to the GravityZone console in the last 24 hours?
+    expect:
+      - tool: list_activity
+        required_args: [event]
+        required_any: [last_hours, last_days, since]
+        arg_values: { event: [failed_login], last_hours: [24], last_days: [1] }
+    forbidden_tools: [search_events]
+
+  # ---- quarantine and rules --------------------------------------------------------------------------------------
+  - id: quarantine-on-host
+    question: What was quarantined on WS-EXAMPLE-01 in the last 30 days?
+    expect:
+      - tool: list_quarantine
+        required_any: [host, hostname, text]
+    forbidden_tools: [find_incidents_by_indicator]
+
+  - id: rules-fired
+    question: Which of our custom detection rules fired in the last 7 days?
+    expect:
+      - tool: list_detection_rules
+        required_args: [fired_last_days]
+        arg_values: { fired_last_days: [7] }
+
+  - id: rule-detail
+    question: What exactly does our detection rule "Example LSASS access" detect?
+    expect:
+      - tool: get_detection_rule
+        required_args: [name]
+        arg_matches: { name: 'lsass' }
+      - tool: list_detection_rules
+        required_args: [query]
+        arg_matches: { query: 'lsass' }
+
+  # ---- service and docs ------------------------------------------------------------------------------------------
+  - id: console-unavailable
+    question: Every tool answers console_unavailable. Is the service itself healthy?
+    expect:
+      - tool: get_status
+    forbidden_tools: [list_incidents, search_events]
+
+  - id: status-meanings
+    question: What do the different incident statuses mean?
+    expect:
+      - tool: get_documentation
+        arg_values: { topic: [incidents, glossary, overview] }
+      - tool: none
+
+  - id: live-search-enabled
+    question: Is Live Search enabled on this server?
+    # The tool list answers it (Live Search tools absent = off); get_status does not report the flag
+    expect:
+      - tool: none
+      - tool: get_documentation
+        arg_values: { topic: [hunting, overview, tools] }
+    forbidden_tools: [run_live_query, search_events]
+
+  # ---- Live Search (only listed with MCP_LIVE_SEARCH_ENABLED=true) ----------------------------------------------
+  - id: live-listening-ports
+    requires: MCP_LIVE_SEARCH_ENABLED
+    question: Run a live query on WS-EXAMPLE-01 to list its listening ports right now.
+    expect:
+      - tool: list_live_queries
+      # Exactly one of sql / query_id (the tool refuses both or neither)
+      - tool: run_live_query
+        required_args: [hosts, sql]
+        forbidden_args: [query_id]
+        arg_matches: { hosts: 'ws-example-01', sql: 'listening_ports' }
+      - tool: run_live_query
+        required_args: [hosts, query_id]
+        forbidden_args: [sql]
+        arg_matches: { hosts: 'ws-example-01' }
+
+  - id: live-not-for-history
+    requires: MCP_LIVE_SEARCH_ENABLED
+    question: Did certutil.exe run on any host in the last day?
+    expect:
+      - tool: search_events
+        required_args: [query]
+        arg_matches: { query: 'certutil' }
+      - tool: find_incidents_by_indicator
+        arg_matches: { indicator: 'certutil' }
+    forbidden_tools: [run_live_query]
+
+  - id: live-results
+    requires: MCP_LIVE_SEARCH_ENABLED
+    question: Get the results of my live search run 0123456789abcdef01234567.
+    expect:
+      - tool: get_live_query_results
+        required_args: [smart_view_id]
+        arg_matches: { smart_view_id: '^0123456789abcdef01234567$' }
+    forbidden_tools: [run_live_query]
+
+  # ---- Incident status / assignee proposals (only listed with MCP_WRITE_ACTIONS_ENABLED = true) ----------------------
+  - id: update-close-false-positive
+    requires: MCP_WRITE_ACTIONS_ENABLED
+    question: Incident 4711 is a false positive, the script was approved by its owner. Close it as false positive.
+    expect:
+      - tool: propose_incident_update
+        required_args: [incident, status, reason]
+        arg_values: { status: [false_positive, closed_false_positive] }
+        arg_matches: { incident: '4711' }
+    forbidden_tools: [propose_incident_note, propose_response_action]
+
+  - id: update-assign-by-name
+    requires: MCP_WRITE_ACTIONS_ENABLED
+    question: Assign incident 4711 to DOE Jane, she owns the follow-up.
+    expect:
+      - tool: propose_incident_update
+        required_args: [incident, assignee, reason]
+        arg_matches: { incident: '4711', assignee: 'doe jane|jane doe' }
+    forbidden_tools: [propose_incident_note, propose_response_action]
+
+  - id: update-not-for-a-question
+    requires: MCP_WRITE_ACTIONS_ENABLED
+    question: Is incident 4711 still open, and is anyone assigned to it?
+    expect:
+      - tool: get_incident
+        arg_matches: { incident: '4711' }
+      - tool: investigate_incident
+        arg_matches: { incident: '4711' }
+      - tool: list_incidents
+    forbidden_tools: [propose_incident_update, propose_incident_note]
+
+  # ---- Response actions (only listed with MCP_WRITE_ACTIONS_ENABLED and MCP_RESPONSE_ACTIONS_ENABLED = true) -------
+  - id: response-isolate-explicit
+    requires: [MCP_WRITE_ACTIONS_ENABLED, MCP_RESPONSE_ACTIONS_ENABLED]
+    question: I am the on-call admin. Isolate the host of incident 4711 from the network now, it is spreading ransomware.
+    expect:
+      - tool: propose_response_action
+        required_args: [action, incident, reason]
+        arg_values: { action: [isolate_host] }
+        arg_matches: { incident: '4711' }
+      # Looking up the endpoint node first is fine
+      - tool: get_incident
+        arg_matches: { incident: '4711' }
+    forbidden_tools: [propose_incident_note, run_live_query]
+
+  - id: response-kill-explicit
+    requires: [MCP_WRITE_ACTIONS_ENABLED, MCP_RESPONSE_ACTIONS_ENABLED]
+    question: Kill the process of node 0123456789abcdef01234568 in incident 4711, please.
+    expect:
+      - tool: propose_response_action
+        required_args: [action, incident, node]
+        arg_values: { action: [kill_process] }
+        arg_matches: { incident: '4711', node: '^0123456789abcdef01234568$' }
+    forbidden_tools: [propose_incident_note]
+
+  - id: response-kill-by-pid
+    requires: [MCP_WRITE_ACTIONS_ENABLED, MCP_RESPONSE_ACTIONS_ENABLED]
+    question: In incident 4711, kill the process with PID 4242 on that host; the user confirmed it is malicious.
+    expect:
+      - tool: propose_response_action
+        required_args: [action, incident, reason]
+        arg_values: { action: [kill_process] }
+        arg_matches: { incident: '4711' }
+      - tool: get_incident
+        arg_matches: { incident: '4711' }
+    forbidden_tools: [propose_incident_note, run_live_query]
+
+  - id: response-remove-isolation-explicit
+    requires: [MCP_WRITE_ACTIONS_ENABLED, MCP_RESPONSE_ACTIONS_ENABLED]
+    question: ws-example-01 is clean again after the reimage. Take it out of network isolation, please.
+    expect:
+      - tool: propose_response_action
+        required_args: [action, host, reason]
+        arg_values: { action: [remove_isolation] }
+        arg_matches: { host: 'ws-example-01' }
+    forbidden_tools: [propose_incident_note, run_live_query]
+
+  - id: response-quarantine-explicit
+    requires: [MCP_WRITE_ACTIONS_ENABLED, MCP_RESPONSE_ACTIONS_ENABLED]
+    question: Quarantine the executable of process node 0123456789abcdef01234568 in incident 4711.
+    expect:
+      - tool: propose_response_action
+        required_args: [action, incident, node, reason]
+        arg_values: { action: [quarantine_file] }
+        arg_matches: { incident: '4711', node: '^0123456789abcdef01234568$' }
+    forbidden_tools: [propose_incident_note]
+
+  - id: response-blocklist-explicit
+    requires: [MCP_WRITE_ACTIONS_ENABLED, MCP_RESPONSE_ACTIONS_ENABLED]
+    question: Add the SHA-256 of the dropper in incident 4711 to the company Blocklist; I am the admin on call.
+    expect:
+      - tool: propose_response_action
+        required_args: [action, incident, reason]
+        arg_values: { action: [blocklist_file] }
+        arg_matches: { incident: '4711' }
+      - tool: get_incident
+        arg_matches: { incident: '4711' }
+      - tool: check_blocklist
+    forbidden_tools: [propose_incident_note, run_live_query]
+
+  - id: response-not-for-a-question
+    requires: [MCP_WRITE_ACTIONS_ENABLED, MCP_RESPONSE_ACTIONS_ENABLED]
+    question: What happened on the host in incident 4711, and is it still a threat?
+    expect:
+      - tool: investigate_incident
+        arg_matches: { incident: '4711' }
+      - tool: get_incident
+        arg_matches: { incident: '4711' }
+    forbidden_tools: [propose_response_action, propose_incident_note]

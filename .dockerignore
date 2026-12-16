@@ -1,0 +1,66 @@
+# Build context for the Dockerfile. The builder stage needs only package*.json, tsconfig.json and src/
+# (npm ci, then npm run build: tsc + dist/openapi.json + the API docs assets copied from node_modules and
+# src/server/api-docs-public). Tests are not run in the image build.
+
+# VCS, dependencies, build output
+.git
+.github
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# Secrets and local configuration (only the example is kept)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.pfx
+
+# Databases, runtime data, logs
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+data/
+logs/
+queue.db*
+
+# Research material and captures
+research/
+captures/
+samples/
+quarantine/
+*.har
+cookies.txt
+session*.json
+
+# Local tooling and agent state
+.claude/
+CLAUDE*.md
+.playwright-mcp/
+.vscode/
+.idea/
+.DS_Store
+
+# Not needed by the build
+tests/
+scripts/
+evals/
+deploy/
+docs/
+/*.md
+/*.png
+/*.jpg
+/*.jpeg
+/*.gif
+/*.webp
+docker-compose*.yml
+Dockerfile
+.dockerignore
+jest.config.js
+jest.setup.js
+eslint.config.js
+tsconfig.test.json

@@ -1,0 +1,24 @@
+# Minimal single-host example for the published image. Copy .env.example to .env and fill in the console
+# settings first. The service has no authentication of its own: run it behind an authenticating reverse proxy
+# (see README "Dashboard identity" and deploy/swarm/ for a Traefik + Authentik example) and do not publish
+# port 3000 beyond localhost.
+services:
+  bdhelper:
+    image: clnio/bdhelper:latest
+    # or build from this checkout:
+    # build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Every SQLite database and the console session file land here
+      DATA_DIR: /app/data
+    volumes:
+      - bdhelper-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  bdhelper-data:

@@ -1,0 +1,13 @@
+/*
+ * Web fonts for the "gravityzone" dashboard theme (DASHBOARD_THEME).
+ * Montserrat (headings, nav, labels) and IBM Plex Sans (body), both SIL OFL 1.1,
+ * see OFL.txt. Same-origin files, so the CSP's default-src/font-src 'self' covers them.
+ * Unused faces are never downloaded, so linking this under the brick theme costs nothing.
+ */
+@font-face { font-family: "Montserrat"; src: url("Montserrat-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("Montserrat-Medium.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("Montserrat-SemiBold.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("Montserrat-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBMPlex"; src: url("IBMPlexSans-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBMPlex"; src: url("IBMPlexSans-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBMPlex"; src: url("IBMPlexSans-Bold.woff2") format("woff2"); font-weight: 600 700; font-style: normal; font-display: swap; }

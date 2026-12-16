@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <!-- The page the "Sign in again" popup of the session-ended dialog (session.js) opens. Behind the
+       forward-auth proxy, opening it IS the sign-in: the proxy walks the popup through the identity
+       provider and brings it back here with the session cookie set; with ?popup=1 it then closes itself
+       and the dashboard tab picks the session up on its next probe. Static, no API calls. -->
+  <title>Signed in · BitDefender Helper tool</title>
+  <link rel="icon" href="/dashboard/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/dashboard/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/dashboard/apple-touch-icon.png">
+  <link rel="stylesheet" href="/dashboard/vendor/bootstrap.css">
+  <link rel="stylesheet" href="/dashboard/vendor/lucide-icons.css">
+  <link rel="stylesheet" href="/dashboard/vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="/dashboard/style.css">
+  <link rel="stylesheet" href="/dashboard/theme.css">
+  <link rel="stylesheet" href="/dashboard/session.css">
+  <script src="/dashboard/signed-in.js" defer></script>
+</head>
+<body>
+  <main class="edr-signed-in">
+    <div class="edr-session-dialog">
+      <div class="edr-session-icon"><i class="lu lu-check"></i></div>
+      <h1 class="edr-session-title">You are signed in again</h1>
+      <p id="signed-in-text" class="edr-session-text">Whatever you had open in BitDefender Helper tool is still where you left it.</p>
+      <a id="signed-in-home" class="btn btn-edr btn-sm" href="/dashboard/" hidden>Open BitDefender Helper tool</a>
+    </div>
+  </main>
+</body>
+</html>

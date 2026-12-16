@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>BitDefender Helper tool</title>
+  <link rel="icon" href="/dashboard/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/dashboard/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/dashboard/apple-touch-icon.png">
+  <link rel="stylesheet" href="/dashboard/vendor/bootstrap.css">
+  <link rel="stylesheet" href="/dashboard/vendor/lucide-icons.css">
+  <link rel="stylesheet" href="/dashboard/vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="/dashboard/style.css">
+  <link rel="stylesheet" href="/dashboard/theme.css">
+  <link rel="stylesheet" href="/dashboard/inventory.css">
+  <link rel="stylesheet" href="/dashboard/tags.css">
+  <link rel="stylesheet" href="/dashboard/errors.css">
+  <link rel="stylesheet" href="/dashboard/quarantine.css">
+  <link rel="stylesheet" href="/dashboard/activity.css">
+  <link rel="stylesheet" href="/dashboard/rules.css">
+  <link rel="stylesheet" href="/dashboard/actions.css">
+  <link rel="stylesheet" href="/dashboard/session.css">
+  <script src="/dashboard/session.js"></script>
+  <script src="/dashboard/client-errors.js"></script>
+  <script src="/dashboard/refresh.js"></script>
+  <script src="/dashboard/components/edr-navbar.js"></script>
+  <script src="/dashboard/vendor/bootstrap.bundle.js" defer></script>
+  <script src="/dashboard/presence.js" defer></script>
+  <script src="/dashboard/app.js" defer></script>
+  <script src="/dashboard/network.js" defer></script>
+  <script src="/dashboard/verify.js" defer></script>
+  <script src="/dashboard/mcp-skills.js" defer></script>
+  <script src="/dashboard/mcp-usage.js" defer></script>
+  <script src="/dashboard/mail.js" defer></script>
+  <script src="/dashboard/digest.js" defer></script>
+  <script src="/dashboard/inventory.js" defer></script>
+  <script src="/dashboard/tags.js" defer></script>
+  <script src="/dashboard/tags-editor.js" defer></script>
+  <script src="/dashboard/tags-ops.js" defer></script>
+  <script src="/dashboard/tags-paste.js" defer></script>
+  <script src="/dashboard/errors.js" defer></script>
+  <script src="/dashboard/quarantine.js" defer></script>
+  <script src="/dashboard/activity.js" defer></script>
+  <script src="/dashboard/rules.js" defer></script>
+  <script src="/dashboard/actions.js" defer></script>
+  <script src="/dashboard/tasks.js" defer></script>
+</head>
+<body>
+  <edr-navbar></edr-navbar>
+
+  <div class="container-fluid pb-4">
+    <div id="global-error" class="alert alert-danger py-2" role="alert" hidden></div>
+
+    <div id="main-view" class="row g-4 align-items-start">
+      <div class="col-lg-4">
+        <div class="card">
+          <div class="card-header bg-white">
+            <h2 id="new-title" class="h6 mb-0"><i class="lu lu-search me-2"></i>New request</h2>
+          </div>
+          <div class="card-body">
+            <div id="remote-shell-banner" class="alert alert-warning py-2 small mb-3" role="status" hidden></div>
+            <form id="request-form" novalidate autocomplete="off" aria-labelledby="new-title">
+              <div class="mb-3">
+                <label for="host-search" class="form-label">Host</label>
+                <div class="host-picker">
+                  <input id="host-search" class="form-control" type="search" placeholder="Search hostname (min. 2 characters)" spellcheck="false">
+                  <div id="host-results" class="host-results list-group" role="listbox" hidden></div>
+                  <div id="host-chip" class="host-chip" hidden>
+                    <span class="dot"></span><span class="chip-label"></span>
+                    <button type="button" class="btn-close chip-clear" aria-label="Clear selected host"></button>
+                  </div>
+                </div>
+                <div class="invalid-feedback d-block field-error" data-for="hostId"></div>
+              </div>
+
+              <div class="mb-3">
+                <label for="file-path" class="form-label">File path on the endpoint</label>
+                <textarea id="file-path" class="form-control font-mono path-input" rows="2" maxlength="1024" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="file-path-help" placeholder="C:\Users\jdoe\Desktop\report.docx"></textarea>
+                <div id="file-path-help" class="form-text">Enter submits; paths are a single line.</div>
+                <div class="d-flex flex-wrap gap-1 align-items-center mt-2 small text-muted">
+                  <span>Examples:</span>
+                  <button type="button" class="btn btn-outline-secondary btn-sm hint" data-hint="C:\Users\&lt;user&gt;\Desktop\">C:\Users\&lt;user&gt;\Desktop\…</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm hint" data-hint="C:\Users\&lt;user&gt;\Downloads\">C:\Users\&lt;user&gt;\Downloads\…</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm hint" data-hint="/home/&lt;user&gt;/">/home/&lt;user&gt;/…</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm hint" data-hint="/Users/&lt;user&gt;/Desktop/">/Users/&lt;user&gt;/Desktop/…</button>
+                </div>
+                <div class="invalid-feedback d-block field-error" data-for="filePath"></div>
+              </div>
+
+              <div class="mb-3">
+                <label for="reason" class="form-label">Reason <span class="text-muted">(optional)</span></label>
+                <textarea id="reason" class="form-control" rows="2" maxlength="1000" placeholder="Ticket / Case ID / Alert ID / reference"></textarea>
+                <div class="invalid-feedback d-block field-error" data-for="reason"></div>
+              </div>
+
+              <div class="d-flex align-items-center gap-2">
+                <button id="submit" type="submit" class="btn btn-edr"><i class="lu lu-download me-1"></i>Request file</button>
+                <span id="form-status" class="form-status small" role="status"></span>
+              </div>
+              <div id="req-pipe" class="req-pipe" hidden>
+                <div id="req-pipe-label" class="req-pipe-label"></div>
+                <div class="req-pipe-track">
+                  <i id="req-pipe-fill" aria-hidden="true"></i>
+                  <b id="req-pipe-run" aria-hidden="true"></b>
+                  <span class="pipe-step">Queued</span>
+                  <span class="pipe-step">Waiting for host</span>
+                  <span class="pipe-step">Retrieving</span>
+                  <span class="pipe-step">Ready</span>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-header bg-white d-flex align-items-center pb-0">
+            <h2 id="req-title" class="visually-hidden">Requests</h2>
+            <ul class="nav nav-tabs border-0" role="tablist">
+              <li class="nav-item"><button type="button" class="nav-link tab active" data-tab="mine" role="tab"><i class="lu lu-user me-1"></i>Mine</button></li>
+              <li class="nav-item"><button type="button" class="nav-link tab" data-tab="all" role="tab" hidden><i class="lu lu-users me-1"></i>All</button></li>
+              <li class="nav-item"><button type="button" class="nav-link tab" data-tab="audit" role="tab" hidden><i class="lu lu-scroll-text me-1"></i>Audit</button></li>
+            </ul>
+            <div class="ms-auto d-flex align-items-center gap-3 pb-2">
+              <div class="form-check form-switch mb-0 small">
+                <input id="pause" class="form-check-input" type="checkbox" role="switch">
+                <label class="form-check-label text-muted" for="pause">Pause refresh</label>
+              </div>
+              <span id="last-refresh" class="small text-muted"></span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div id="requests-view">
+              <div class="d-flex gap-2 mb-3">
+                <select id="status-filter" class="form-select form-select-sm w-auto" aria-label="Filter by status">
+                  <option value="">All statuses</option>
+                  <option value="queued">Queued</option>
+                  <option value="waiting_for_host">Waiting for host</option>
+                  <option value="retrieving">Retrieving</option>
+                  <option value="ready">Ready</option>
+                  <option value="failed">Failed</option>
+                  <option value="cancelled">Cancelled</option>
+                  <option value="expired">Expired</option>
+                  <option value="evicted">Evicted</option>
+                </select>
+                <input id="search" class="form-control form-control-sm" type="search" placeholder="Search host, path, requester, reason">
+              </div>
+              <div class="table-responsive">
+                <table id="requests-table" class="table table-hover table-sm edr-table edr-selectable req-table scope-mine mb-0">
+                  <thead>
+                    <tr>
+                      <th>Created</th><th class="col-requester">Requester</th><th>Host</th><th class="path">Path</th><th>Status</th>
+                      <th class="num col-wide">Size</th><th class="actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="requests-body"></tbody>
+                </table>
+                <div id="requests-empty" class="edr-empty" hidden>No requests yet.</div>
+              </div>
+              <div class="d-flex align-items-center justify-content-end gap-3 mt-3">
+                <span id="req-page" class="small text-muted"></span>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item"><button type="button" class="page-link" id="req-prev"><i class="lu lu-chevron-left"></i> Prev</button></li>
+                  <li class="page-item"><button type="button" class="page-link" id="req-next">Next <i class="lu lu-chevron-right"></i></button></li>
+                </ul>
+              </div>
+            </div>
+
+            <div id="audit-view" hidden>
+              <div class="table-responsive">
+                <table class="table table-hover table-sm edr-table mb-0">
+                  <thead>
+                    <tr><th>When</th><th>Actor</th><th>Event</th><th>Host</th><th class="path">Path</th><th>Requester</th><th>Detail</th></tr>
+                  </thead>
+                  <tbody id="audit-body"></tbody>
+                </table>
+              </div>
+              <div class="d-flex align-items-center justify-content-end gap-3 mt-3">
+                <span id="audit-page" class="small text-muted"></span>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item"><button type="button" class="page-link" id="audit-prev"><i class="lu lu-chevron-left"></i> Prev</button></li>
+                  <li class="page-item"><button type="button" class="page-link" id="audit-next">Next <i class="lu lu-chevron-right"></i></button></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Request details: full width below the form and the list (app.js placePanel) -->
+      <div id="detail-dock" class="col-12 detail-dock" data-view="requests" aria-live="polite" hidden></div>
+    </div>
+  </div>
+
+  <div id="status-page" class="container-fluid pb-4" hidden>
+    <div class="d-flex align-items-center mb-3">
+      <h2 id="status-title" class="h5 mb-0"><i class="lu lu-activity me-2"></i>Status</h2>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <div class="form-check form-switch mb-0 small">
+          <input id="status-pause" class="form-check-input" type="checkbox" role="switch">
+          <label class="form-check-label text-muted" for="status-pause">Pause refresh</label>
+        </div>
+        <span id="status-refresh" class="small text-muted"></span>
+      </div>
+    </div>
+    <div id="status-error" class="alert alert-danger py-2" role="alert" hidden></div>
+    <div id="status-health" aria-label="Health summary" hidden></div>
+    <div id="status-ok" class="status-ok mb-3" role="status" hidden>
+      <span class="status-ok-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="status-ok-check" d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </span>
+      <span>
+        <strong class="status-ok-title">All systems go</strong>
+        <span id="status-ok-detail" class="status-ok-detail"></span>
+      </span>
+    </div>
+    <div id="status-cards" class="row g-3 mb-4" aria-label="Health"></div>
+
+    <div id="queue-flow" class="card mb-3 queue-flow" hidden>
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <h3 class="h6 mb-0"><i class="lu lu-list-checks me-2"></i>Queue</h3>
+          <span id="queue-flow-note" class="small text-muted ms-auto"></span>
+        </div>
+        <div id="queue-bar" class="queue-bar" role="img"></div>
+        <div id="queue-legend" class="queue-legend"></div>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header bg-white d-flex align-items-center">
+        <h3 class="h6 mb-0"><i class="lu lu-hourglass me-2"></i>In progress</h3>
+        <span id="status-active-count" class="badge badge-muted-info ms-2"></span>
+        <span id="status-scope" class="small text-muted ms-auto"></span>
+      </div>
+      <div class="card-body p-0">
+        <div id="status-active" class="status-active"></div>
+        <div id="status-active-empty" class="edr-empty" hidden><i class="lu lu-check-circle me-1"></i>Nothing in progress. New requests show up here while they are queued, waiting for the host or transferring.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header bg-white">
+        <h3 class="h6 mb-0"><i class="lu lu-history me-2"></i>Recently finished</h3>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover table-sm edr-table edr-selectable mb-0">
+            <thead>
+              <tr><th>Finished</th><th>Requester</th><th>Host</th><th class="path">Path</th><th>Status</th><th class="num">Duration</th><th class="num">Size</th></tr>
+            </thead>
+            <tbody id="status-recent"></tbody>
+          </table>
+          <div id="status-recent-empty" class="edr-empty" hidden>No finished requests yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MCP briefing: SKILLS.md for chat clients (mcp-skills.js, GET /dashboard/api/mcp/skills; /dashboard/status/mcp) -->
+    <div id="mcp-card" class="card mt-4" aria-live="polite" hidden>
+      <div class="card-header bg-white d-flex align-items-center flex-wrap gap-2">
+        <h3 class="h6 mb-0"><i class="lu lu-bot me-2"></i>MCP briefing</h3>
+        <span id="mcp-pill" class="badge badge-muted-info" hidden></span>
+        <span id="mcp-meta" class="small text-muted ms-auto"></span>
+      </div>
+      <div class="card-body pb-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <button id="mcp-show" type="button" class="btn btn-edr btn-sm" aria-expanded="false" aria-controls="mcp-doc"><i class="lu lu-file-text me-1"></i>Show briefing</button>
+          <button id="mcp-copy" type="button" class="btn btn-outline-secondary btn-sm"><i class="lu lu-copy me-1"></i>Copy</button>
+          <div class="dropdown">
+            <button id="mcp-download" type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="lu lu-download me-1"></i>Download</button>
+            <ul id="mcp-formats" class="dropdown-menu mcp-formats" aria-labelledby="mcp-download"><li><span class="dropdown-item-text small text-muted">Loading the formats…</span></li></ul>
+          </div>
+          <span id="mcp-status" class="small text-muted" role="status"></span>
+        </div>
+        <div id="mcp-error" class="alert alert-danger py-2 px-3 small mb-2" role="alert" hidden></div>
+        <div id="mcp-notes" class="small text-muted mb-2" hidden></div>
+        <div id="mcp-empty" class="edr-empty px-0 text-start">SKILLS.md for chat clients (LibreChat, Claude Code, an Agent Skill): how to use this service's MCP tools well (the investigation workflow, reply contracts, pitfalls, answer style), followed by a tool reference generated from the running server. Paste it into the assistant's system prompt, or download it in the client's format.</div>
+        <pre id="mcp-doc" class="mcp-doc font-mono mb-2" tabindex="0" aria-label="MCP briefing text" hidden></pre>
+        <textarea id="mcp-text" class="form-control form-control-sm font-mono ver-text" rows="12" readonly spellcheck="false" aria-label="MCP briefing text to copy" hidden></textarea>
+      </div>
+    </div>
+
+    <!-- MCP usage: tool calls, failures, latency, never-used tools (mcp-usage.js, GET /dashboard/api/mcp/usage; /dashboard/status/mcp/usage) -->
+    <div id="mu-card" class="card mt-4" aria-live="polite" hidden>
+      <div class="card-header bg-white d-flex align-items-center flex-wrap gap-2">
+        <h3 class="h6 mb-0"><i class="lu lu-chart-bar me-2"></i>MCP usage</h3>
+        <span id="mu-pill" class="badge badge-muted-info" hidden></span>
+        <span id="mu-meta" class="small text-muted ms-auto"></span>
+      </div>
+      <div class="card-body pb-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <button id="mu-show" type="button" class="btn btn-edr btn-sm" aria-expanded="false" aria-controls="mu-body"><i class="lu lu-chart-bar me-1"></i>Show usage</button>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Window">
+            <button type="button" class="btn btn-outline-secondary mu-days" data-days="1">24 h</button>
+            <button type="button" class="btn btn-outline-secondary mu-days" data-days="7">7 days</button>
+            <button type="button" class="btn btn-outline-secondary mu-days" data-days="31">31 days</button>
+          </div>
+          <button id="mu-refresh" type="button" class="btn btn-outline-secondary btn-sm" title="Reload"><i class="lu lu-refresh-cw"></i></button>
+          <span id="mu-status" class="small text-muted" role="status"></span>
+        </div>
+        <div id="mu-error" class="alert alert-danger py-2 px-3 small mb-2" role="alert" hidden></div>
+        <div id="mu-empty" class="edr-empty px-0 text-start">Which MCP tools the chat model calls, how often they fail and why, how slow they are, and which it never calls: where a tool description confuses the model. From the audit log; failed calls show a truncated argument preview.</div>
+        <div id="mu-body" hidden>
+          <div id="mu-totals" class="mu-totals mb-3"></div>
+          <div class="mu-section-title"><i class="lu lu-activity me-1"></i>Calls over time <span id="mu-bucket" class="text-muted fw-normal"></span></div>
+          <div id="mu-timeline" class="mu-timeline mb-1" role="img"></div>
+          <div class="mu-legend mb-3"><span class="mu-key"><span class="mu-swatch mu-ok"></span>ok</span><span class="mu-key"><span class="mu-swatch mu-err"></span>failed or refused</span></div>
+          <div class="mu-section-title"><i class="lu lu-wrench me-1"></i>Tools</div>
+          <div class="table-responsive mb-3">
+            <table class="table table-sm edr-table mb-0 mu-table">
+              <thead><tr><th>Tool</th><th class="num">Calls</th><th class="mu-barcol"></th><th class="num">Failed</th><th>Top error codes</th><th class="num">p50</th><th class="num">p95</th><th class="num">Users</th><th>Last call</th></tr></thead>
+              <tbody id="mu-tools"></tbody>
+            </table>
+          </div>
+          <div id="mu-never-wrap" class="mb-3" hidden>
+            <div class="mu-section-title"><i class="lu lu-eye me-1"></i>Never used in this window</div>
+            <div id="mu-never" class="d-flex flex-wrap gap-1"></div>
+          </div>
+          <div id="mu-users-wrap" class="mb-3" hidden>
+            <div class="mu-section-title"><i class="lu lu-users me-1"></i>Users</div>
+            <div class="table-responsive">
+              <table class="table table-sm edr-table mb-0 mu-table">
+                <thead><tr><th>User</th><th class="num">Calls</th><th class="num">Tools</th><th class="num">Failed</th><th>Top error codes</th><th class="num">p95</th><th>Last call</th></tr></thead>
+                <tbody id="mu-users"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="mu-section-title"><i class="lu lu-gauge me-1"></i>Slowest calls <span id="mu-scope-slow" class="text-muted fw-normal"></span></div>
+          <div class="table-responsive mb-3">
+            <table class="table table-sm edr-table mb-0 mu-table">
+              <thead><tr><th>When</th><th>Tool</th><th>User</th><th>Outcome</th><th class="num">ms</th></tr></thead>
+              <tbody id="mu-slow"></tbody>
+            </table>
+          </div>
+          <div class="mu-section-title"><i class="lu lu-triangle-alert me-1"></i>Recent failed calls <span id="mu-scope-fail" class="text-muted fw-normal"></span></div>
+          <div class="table-responsive mb-2">
+            <table class="table table-sm edr-table mb-0 mu-table">
+              <thead><tr><th>When</th><th>Tool</th><th>User</th><th>Code</th><th class="num">ms</th><th>Arguments</th></tr></thead>
+              <tbody id="mu-fail"></tbody>
+            </table>
+          </div>
+          <div id="mu-notes" class="small text-muted mb-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verification report (admins; verify.js, GET /dashboard/api/verify; /dashboard/status/verify) -->
+    <div id="ver-card" class="card mt-4" aria-live="polite" hidden>
+      <div class="card-header bg-white d-flex align-items-center flex-wrap gap-2">
+        <h3 class="h6 mb-0"><i class="lu lu-clipboard-check me-2"></i>Verification report</h3>
+        <span id="ver-pill" class="badge badge-muted-secondary" hidden></span>
+        <span id="ver-meta" class="small text-muted ms-auto"></span>
+      </div>
+      <div class="card-body pb-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <button id="ver-run" type="button" class="btn btn-edr btn-sm"><i class="lu lu-play me-1"></i>Run check</button>
+          <button id="ver-copy" type="button" class="btn btn-outline-secondary btn-sm" disabled><i class="lu lu-copy me-1"></i>Copy report</button>
+          <span id="ver-status" class="small text-muted" role="status"></span>
+        </div>
+        <div id="ver-error" class="alert alert-danger py-2 px-3 small mb-2" role="alert" hidden></div>
+        <div id="ver-empty" class="edr-empty px-0 text-start">After a deploy: what this process already knows about the build, the data volume, the console login, the background lanes, the queue, storage, errors and mail. Read-only: it sends nothing to the console and logs nobody in. The copied text holds no user names, addresses, host names or paths.</div>
+        <ul id="ver-list" class="ver-list list-unstyled mb-2" hidden></ul>
+        <textarea id="ver-text" class="form-control form-control-sm font-mono ver-text" rows="12" readonly spellcheck="false" aria-label="Report text" hidden></textarea>
+      </div>
+    </div>
+
+    <!-- Firewall check (admins; network.js, GET /dashboard/api/network) -->
+    <div id="net-card" class="card mt-4" aria-live="polite" hidden>
+      <div class="card-header bg-white d-flex align-items-center flex-wrap gap-2">
+        <h3 class="h6 mb-0"><i class="lu lu-shield me-2"></i>Firewall check</h3>
+        <span id="net-pill" class="badge badge-muted-secondary" hidden></span>
+        <span id="net-meta" class="small text-muted ms-auto"></span>
+      </div>
+      <div class="card-body pb-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <button id="net-check" type="button" class="btn btn-edr btn-sm"><i class="lu lu-radar me-1"></i>Check reachability</button>
+          <span id="net-status" class="small text-muted" role="status"></span>
+        </div>
+        <div id="net-error" class="alert alert-danger py-2 px-3 small mb-2" role="alert" hidden></div>
+        <div id="net-summary" class="net-summary" hidden></div>
+      </div>
+      <div id="net-empty" class="edr-empty">Without logging in: can this container open the console, the SSO login host, the websocket host, the Public API host and the proxy (DNS, TCP, TLS, HTTP)?</div>
+      <div id="net-table-wrap" class="table-responsive" hidden>
+        <table class="table table-sm edr-table mb-0 net-table">
+          <thead><tr><th>Destination</th><th>IP</th><th>Port</th><th>Purpose</th><th>Verdict</th><th class="text-end">ms</th><th>Detail</th></tr></thead>
+          <tbody id="net-body"></tbody>
+        </table>
+      </div>
+      <div id="net-notes" class="px-3 py-2 small text-muted" hidden></div>
+    </div>
+
+    <!-- Mail (admins; mail.js, GET /dashboard/api/mail) -->
+    <div id="mail-card" class="card mt-4" aria-live="polite" hidden>
+      <div class="card-header bg-white d-flex align-items-center flex-wrap gap-2">
+        <h3 class="h6 mb-0"><i class="lu lu-mail me-2"></i>Mail</h3>
+        <span id="mail-pill" class="badge badge-muted-secondary" hidden></span>
+        <span id="mail-meta" class="small text-muted ms-auto"></span>
+      </div>
+      <div class="card-body">
+        <dl id="mail-config" class="mail-config small mb-0"></dl>
+        <div id="mail-warnings" class="alert alert-warning py-2 px-3 small mt-2 mb-0" role="status" hidden></div>
+      </div>
+    </div>
+
+    <!-- Daily SOC digest (admins; digest.js, GET /dashboard/api/digest; /dashboard/status/digest) -->
+    <div id="digest-card" class="card mt-4" aria-live="polite" hidden>
+      <div class="card-header bg-white d-flex align-items-center flex-wrap gap-2">
+        <h3 class="h6 mb-0"><i class="lu lu-calendar-days me-2"></i>Daily digest</h3>
+        <span id="digest-pill" class="badge badge-muted-secondary" hidden></span>
+        <span id="digest-meta" class="small text-muted ms-auto"></span>
+      </div>
+      <div class="card-body pb-2">
+        <dl id="digest-config" class="mail-config small mb-2"></dl>
+        <div id="digest-warnings" class="alert alert-warning py-2 px-3 small mb-2" role="status" hidden></div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <button id="digest-preview" type="button" class="btn btn-edr btn-sm"><i class="lu lu-eye me-1"></i>Preview</button>
+          <button id="digest-send" type="button" class="btn btn-outline-secondary btn-sm"><i class="lu lu-send me-1"></i>Send now</button>
+          <span id="digest-status" class="small text-muted" role="status"></span>
+        </div>
+        <div id="digest-error" class="alert alert-danger py-2 px-3 small mb-2" role="alert" hidden></div>
+        <div id="digest-empty" class="edr-empty px-0 text-start">Every morning at the configured time (DIGEST_TIMEZONE): the incidents of the last 24 h by severity and status, the top hosts and detections, the high-severity incidents still open and what changed, with console and dashboard links. Preview builds today's digest without sending it; Send now mails it to the configured recipients.</div>
+        <ul id="digest-days" class="list-unstyled small mb-2" hidden></ul>
+        <div id="digest-result" hidden>
+          <div id="digest-subject" class="small fw-semibold mb-1"></div>
+          <iframe id="digest-frame" class="digest-frame mb-2" title="Digest preview" sandbox="" referrerpolicy="no-referrer" hidden></iframe>
+          <pre id="digest-text" class="mcp-doc font-mono mb-2" tabindex="0" aria-label="Digest plain text" hidden></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error log (admins; errors.js, GET /dashboard/api/errors; /dashboard/status/errors[/<id>]) -->
+    <div id="err-card" class="card mt-4" aria-live="polite" hidden>
+      <div class="card-header bg-white d-flex align-items-center flex-wrap gap-2">
+        <h3 class="h6 mb-0"><i class="lu lu-bug me-2"></i>Errors</h3>
+        <span id="err-pill" class="badge badge-muted-secondary" hidden></span>
+        <span id="err-meta" class="small text-muted ms-auto"></span>
+      </div>
+      <div class="card-body pb-2">
+        <form id="err-filters" class="d-flex flex-wrap align-items-center gap-2 mb-2" role="search" novalidate>
+          <input id="err-q" type="search" class="form-control form-control-sm err-q" maxlength="200" spellcheck="false" placeholder="Search message, route or id" aria-label="Search errors">
+          <select id="err-severity" class="form-select form-select-sm w-auto" aria-label="Severity">
+            <option value="error,warn">Errors + warnings</option>
+            <option value="error">Errors</option>
+            <option value="warn">Warnings</option>
+            <option value="all">All (also expected 401/403/404)</option>
+          </select>
+          <select id="err-state" class="form-select form-select-sm w-auto" aria-label="State">
+            <option value="open,acknowledged">Unresolved</option>
+            <option value="open">Open</option>
+            <option value="acknowledged">Acknowledged</option>
+            <option value="resolved">Resolved</option>
+            <option value="all">Any state</option>
+          </select>
+          <select id="err-source" class="form-select form-select-sm w-auto" aria-label="Source">
+            <option value="">All sources</option>
+            <option value="http">HTTP</option>
+            <option value="console">Console</option>
+            <option value="process">Process</option>
+            <option value="job">Queue jobs</option>
+            <option value="inventory">Inventory</option>
+            <option value="mail">Mail</option>
+            <option value="login">Login</option>
+            <option value="client">Browser</option>
+          </select>
+          <select id="err-since" class="form-select form-select-sm w-auto" aria-label="Last seen">
+            <option value="">Any time</option>
+            <option value="24h">Last 24 h</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d">Last 30 days</option>
+          </select>
+          <select id="err-sort" class="form-select form-select-sm w-auto" aria-label="Sort">
+            <option value="last_seen">Newest first</option>
+            <option value="count">Most frequent</option>
+          </select>
+          <button id="err-refresh" type="button" class="btn btn-outline-secondary btn-sm"><i class="lu lu-refresh-cw me-1"></i>Refresh</button>
+          <a id="err-export-json" class="btn btn-edr btn-sm" href="/dashboard/api/errors/export?format=json" download><i class="lu lu-download me-1"></i>Export JSON</a>
+          <a id="err-export-csv" class="btn btn-outline-secondary btn-sm" href="/dashboard/api/errors/export?format=csv" download><i class="lu lu-download me-1"></i>CSV</a>
+          <button id="err-purge" type="button" class="btn btn-outline-danger btn-sm"><i class="lu lu-trash-2 me-1"></i>Delete resolved</button>
+          <span id="err-status" class="small text-muted" role="status"></span>
+        </form>
+        <div id="err-error" class="alert alert-danger py-2 px-3 small mb-2" role="alert" hidden></div>
+        <div id="err-summary" class="small text-muted"></div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover edr-table mb-0 err-table">
+          <thead><tr><th>Last seen</th><th class="text-end">Count</th><th>Source</th><th>Message</th><th>Version</th><th>State</th></tr></thead>
+          <tbody id="err-body"></tbody>
+        </table>
+      </div>
+      <div id="err-empty" class="edr-empty" hidden><i class="lu lu-check me-1"></i>No errors match. Every HTTP error, console warning or error, failed job attempt, inventory, mail or login failure and browser error is recorded here.</div>
+      <div class="d-flex align-items-center justify-content-between gap-3 px-3 py-2">
+        <span class="small text-muted">Export JSON holds every error with its samples, counts, first/last seen and the versions seen: hand it to a developer or attach it to an issue.</span>
+        <span class="d-flex align-items-center gap-2">
+          <span id="err-pageinfo" class="small text-muted"></span>
+          <span class="pagination pagination-sm mb-0">
+            <span class="page-item"><button type="button" class="page-link" id="err-prev"><i class="lu lu-chevron-left"></i> Prev</button></span>
+            <span class="page-item"><button type="button" class="page-link" id="err-next">Next <i class="lu lu-chevron-right"></i></button></span>
+          </span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hosts page (/dashboard/hosts): the local hostname index, see inventory.js -->
+  <div id="hosts-page" class="container-fluid pb-4" hidden>
+    <div class="d-flex align-items-center mb-3">
+      <h2 id="hosts-title" class="h5 mb-0"><i class="lu lu-monitor me-2"></i>Hosts</h2>
+      <span id="hosts-index" class="small text-muted ms-3"></span>
+    </div>
+    <div id="hosts-error" class="alert alert-danger py-2" role="alert" hidden></div>
+    <div class="card">
+      <div class="card-body">
+        <!-- Filters: every value is also in the URL query (?q=web&state=offline&sort=ip...), see inventory.js.
+             The search over all columns is first in the bar; each column has its own filter in the table head
+             above its header (form="hosts-filters"); details and waiting requests sit at the end of the bar. -->
+        <form id="hosts-filters" class="hosts-toolbar" role="search" aria-label="Filter hosts">
+          <input id="hosts-q" class="form-control form-control-sm hosts-q" type="search" placeholder="Search name, FQDN, IP or user" spellcheck="false" aria-label="Search hosts">
+          <!-- Bulk mode (admins with tag changes on, inventory.js): checkbox column + selection bar (Edit tags…, Paste a host list); ?bulk=1 -->
+          <button type="button" id="hosts-bulk" class="btn btn-sm btn-outline-secondary hosts-bulk" aria-pressed="false" hidden><i class="lu lu-list-checks me-1"></i>Bulk</button>
+          <div id="hosts-chips" class="hosts-chips" aria-live="polite">
+            <span id="hosts-count" class="hosts-count"></span>
+            <span id="hosts-chip-list" class="hosts-chip-list"></span>
+            <button type="button" id="hosts-clear" class="btn btn-link btn-sm hosts-clear" hidden>Clear all</button>
+          </div>
+          <div class="hosts-filters">
+            <select id="hosts-details" class="form-select form-select-sm w-auto hosts-filter" aria-label="Filter by details state">
+              <option value="">Details: any</option>
+              <option value="ok">Details fetched</option>
+              <option value="failed">Details failed</option>
+              <option value="pending">Details not fetched yet</option>
+            </select>
+            <div class="form-check form-check-inline hosts-waiting mb-0">
+              <input id="hosts-waiting" class="form-check-input" type="checkbox">
+              <label class="form-check-label small" for="hosts-waiting">Waiting requests</label>
+            </div>
+          </div>
+        </form>
+        <!-- Host selection (bulk tag editor): never in the URL; inventory.js fills it -->
+        <div id="hosts-intent" class="hosts-intent" role="status" hidden></div>
+        <div id="hosts-selbar" class="hosts-selbar" role="status" aria-live="polite" hidden></div>
+        <div class="table-responsive">
+          <table id="hosts-table" class="table table-hover table-sm edr-table hosts-table mb-0">
+            <thead>
+              <tr class="hosts-filter-row">
+                <td class="col-sel"></td>
+                <td class="col-state"><select id="hosts-state" form="hosts-filters" class="form-select form-select-sm hosts-filter" aria-label="State column: filter by online state">
+                  <option value="">Any</option>
+                  <option value="online">Online</option>
+                  <option value="offline">Offline</option>
+                  <option value="unknown">Unknown</option>
+                </select></td>
+                <td class="col-name"><input id="hosts-name" form="hosts-filters" class="form-control form-control-sm hosts-filter" type="search" placeholder="Filter…" spellcheck="false" aria-label="Name column: filter by name (contains)"></td>
+                <td class="col-fqdn"><input id="hosts-fqdn" form="hosts-filters" class="form-control form-control-sm hosts-filter" type="search" placeholder="Filter…" spellcheck="false" aria-label="FQDN column: filter by FQDN (contains)"></td>
+                <td class="col-ip"><input id="hosts-ip" form="hosts-filters" class="form-control form-control-sm hosts-filter" type="search" placeholder="Filter…" spellcheck="false" inputmode="text" aria-label="IP column: filter by IP address (contains, e.g. 10.22.)"></td>
+                <td class="col-os"><select id="hosts-os" form="hosts-filters" class="form-select form-select-sm hosts-filter" aria-label="OS column: filter by OS">
+                  <option value="">Any OS</option>
+                  <option value="windows">Windows</option>
+                  <option value="linux">Linux</option>
+                  <option value="mac">macOS</option>
+                  <option value="other">Other</option>
+                </select></td>
+                <td class="col-group"><input id="hosts-group" form="hosts-filters" class="form-control form-control-sm hosts-filter" type="search" placeholder="Starts with…" spellcheck="false" aria-label="Group column: filter by group (starts with)"></td>
+                <td class="col-seen">
+                  <select id="hosts-seen" form="hosts-filters" class="form-select form-select-sm hosts-filter" aria-label="Last seen column: filter by last agent sync">
+                    <option value="">Any time</option>
+                    <option value="within:24h">Within 24 h</option>
+                    <option value="within:7d">Within 7 days</option>
+                    <option value="within:30d">Within 30 days</option>
+                    <option value="for:24h">Not for 24 h</option>
+                    <option value="for:7d">Not for 7 days</option>
+                    <option value="for:30d">Not for 30 days</option>
+                    <option value="custom">Custom…</option>
+                  </select>
+                  <span id="hosts-seen-custom" class="hosts-seen-custom" hidden>
+                    <select id="hosts-seen-mode" form="hosts-filters" class="form-select form-select-sm hosts-filter" aria-label="Last seen column, custom: seen within or not seen for">
+                      <option value="within">Seen within</option>
+                      <option value="for">Not seen for</option>
+                    </select>
+                    <span class="hosts-seen-amount">
+                      <input id="hosts-seen-n" form="hosts-filters" class="form-control form-control-sm hosts-seen-n" type="number" min="1" max="3650" step="1" inputmode="numeric" aria-label="Last seen column, custom: amount">
+                      <select id="hosts-seen-unit" form="hosts-filters" class="form-select form-select-sm" aria-label="Last seen column, custom: unit">
+                        <option value="d">days</option>
+                        <option value="h">hours</option>
+                      </select>
+                    </span>
+                  </span>
+                </td>
+                <td class="col-user"><input id="hosts-user" form="hosts-filters" class="form-control form-control-sm hosts-filter" type="search" placeholder="Starts with…" spellcheck="false" aria-label="Last user column: filter by logged-in user (starts with)"></td>
+                <td class="col-tags"><select id="hosts-tag" form="hosts-filters" class="form-select form-select-sm hosts-filter" aria-label="Tags column: filter by tag (each tag picked narrows to hosts with all of them)">
+                  <option value="">Any</option>
+                </select></td>
+                <td class="col-agent col-wide"><select id="hosts-agent" form="hosts-filters" class="form-select form-select-sm hosts-filter" aria-label="Agent column: filter by agent version">
+                  <option value="">Any</option>
+                </select></td>
+                <td class="col-remote col-wide"><select id="hosts-remote" form="hosts-filters" class="form-select form-select-sm hosts-filter" aria-label="Remote column: filter by remote access">
+                  <option value="">Any</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select></td>
+              </tr>
+              <tr class="hosts-sort-row">
+                <th class="col-sel"><input id="hosts-sel-page" class="form-check-input" type="checkbox" aria-label="Select every host on this page"></th>
+                <th class="col-state" data-sort="online">State</th>
+                <th class="col-name" data-sort="name">Name</th>
+                <th class="col-fqdn" data-sort="fqdn">FQDN</th>
+                <th class="col-ip" data-sort="ip">IP</th>
+                <th class="col-os" data-sort="os">OS</th>
+                <th class="col-group" data-sort="group">Group</th>
+                <th class="col-seen" data-sort="last_seen">Last seen</th>
+                <th class="col-user" data-sort="user">Last user</th>
+                <th class="col-tags">Tags</th>
+                <th class="col-agent col-wide" data-sort="agent">Agent</th>
+                <th class="col-remote col-wide" data-sort="remote">Remote</th>
+              </tr>
+            </thead>
+            <tbody id="hosts-body"></tbody>
+          </table>
+          <div id="hosts-empty" class="edr-empty" hidden>No hosts in the index yet. The first sweep runs shortly after start.</div>
+          <div id="hosts-nomatch" class="edr-empty" hidden>
+            <p class="mb-2">No hosts match these filters.</p>
+            <button type="button" id="hosts-nomatch-clear" class="btn btn-sm btn-outline-secondary">Clear filters</button>
+          </div>
+        </div>
+        <div class="d-flex align-items-center justify-content-end gap-3 mt-3">
+          <span id="hosts-pageinfo" class="small text-muted"></span>
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item"><button type="button" class="page-link" id="hosts-prev"><i class="lu lu-chevron-left"></i> Prev</button></li>
+            <li class="page-item"><button type="button" class="page-link" id="hosts-next">Next <i class="lu lu-chevron-right"></i></button></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tags page (/dashboard/tags): GravityZone tags with host counts; tags.js builds it -->
+  <div id="tags-page" class="container-fluid pb-4" hidden></div>
+  <!-- Quarantine tab (/dashboard/quarantine[/<record id>]): the console's quarantine; quarantine.js builds it -->
+  <div id="quarantine-page" class="container-fluid pb-4" hidden></div>
+  <!-- Console activity (/dashboard/console-activity[/<record id>|/sessions[/<session id>]]): navbar Console activity; activity.js builds it -->
+  <div id="activity-page" class="container-fluid pb-4" hidden></div>
+  <!-- Rules (/dashboard/rules[/<rule id>]): navbar Rules, custom detection rules and their linked incidents; rules.js builds it -->
+  <div id="rules-page" class="container-fluid pb-4" hidden></div>
+
+  <!-- Assistant actions (/dashboard/actions[/<id>]): MCP write proposals, approved or rejected here; actions.js builds it -->
+  <div id="actions-page" class="container-fluid pb-4" hidden></div>
+  <!-- Console tasks (/dashboard/tasks): navbar Console tasks, the console's Network > Tasks read live; tasks.js builds it -->
+  <div id="tasks-page" class="container-fluid pb-4" hidden></div>
+
+  <div id="host-drawer" class="offcanvas offcanvas-end edr-drawer" tabindex="-1" aria-labelledby="host-drawer-title">
+    <div class="offcanvas-header border-bottom">
+      <h2 id="host-drawer-title" class="offcanvas-title h5"><i class="lu lu-monitor me-2"></i>Host</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      <div id="host-drawer-actions" class="d-flex gap-2 mb-3"></div>
+      <dl id="host-drawer-fields" class="edr-kv"></dl>
+      <h3 class="h6 mt-4 mb-2"><i class="lu lu-braces me-1"></i>Details (getEntityInfo)</h3>
+      <pre id="host-drawer-details" class="host-json"></pre>
+      <h3 class="h6 mt-4 mb-2"><i class="lu lu-braces me-1"></i>Raw list record</h3>
+      <pre id="host-drawer-raw" class="host-json"></pre>
+    </div>
+  </div>
+
+</body>
+</html>

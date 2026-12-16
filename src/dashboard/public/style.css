@@ -1,0 +1,570 @@
+/*
+ * BitDefender Helper tool dashboard styles: a Bootstrap-based design language
+ * with a muted brick-red brand colour.
+ * Loaded after /dashboard/vendor/bootstrap.css. These are also the defaults of
+ * DASHBOARD_THEME=brick; /dashboard/theme.css (theme-<name>.css) is layered on top.
+ */
+
+/* ── Theme variables ── */
+:root {
+  --edr-primary: #b8645c;
+  --edr-dark: #9a4f48;
+  --edr-primary-rgb: 184, 100, 92;
+  --bg: #f5f5f5;
+  --bg-card: #fff;
+  --text: #212529;
+  --text-muted: #6c757d;
+  --border: rgba(0,0,0,0.1);
+  --table-hover: rgba(var(--edr-primary-rgb), 0.08);
+  --drop-border: #ccc;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+html.dark {
+  --bg: #1b1616;
+  --bg-card: #241c1c;
+  --text: #e8dcda;
+  --text-muted: #a08a87;
+  --border: rgba(var(--edr-primary-rgb), 0.25);
+  --table-hover: rgba(var(--edr-primary-rgb), 0.15);
+  --drop-border: #544341;
+}
+/* Bootstrap variable remap for dark mode (retuned to
+   the warm-dark palette). edr-navbar sets BOTH `html.dark` and
+   `data-bs-theme="dark"`; `html.dark` out-specifies `[data-bs-theme=dark]`. */
+html.dark {
+  --bs-body-bg: #241c1c;
+  --bs-body-bg-rgb: 36, 28, 28;
+  --bs-body-color: #e8dcda;
+  --bs-body-color-rgb: 232, 220, 218;
+  --bs-emphasis-color: #f7efee;
+  --bs-emphasis-color-rgb: 247, 239, 238;
+  --bs-secondary-color: #a08a87;
+  --bs-secondary-color-rgb: 160, 138, 135;
+  --bs-secondary-bg: #2e2524;
+  --bs-secondary-bg-rgb: 46, 37, 36;
+  --bs-tertiary-color: rgba(160, 138, 135, 0.6);
+  --bs-tertiary-bg: #1f1919;
+  --bs-tertiary-bg-rgb: 31, 25, 25;
+  --bs-border-color: rgba(var(--edr-primary-rgb), 0.25);
+  --bs-border-color-translucent: rgba(var(--edr-primary-rgb), 0.2);
+}
+
+html { scrollbar-gutter: stable; }
+
+/* ── Body ── */
+body { background: var(--bg); color: var(--text); }
+[hidden] { display: none !important; }
+
+/* ── Navbar ── */
+.navbar { background: var(--edr-primary) !important; }
+.navbar-nav .nav-link { color: rgba(255,255,255,0.75); font-size: 0.9rem; border-radius: 4px; transition: all 0.15s ease; }
+.navbar-nav .nav-link:hover { color: white; background: rgba(255,255,255,0.1); }
+.navbar-nav .nav-link.active { color: white; background: rgba(255,255,255,0.15); }
+.navbar-brand { display: inline-flex; align-items: center; }
+.navbar-brand .edr-brand-mark { width: 22px; height: 22px; margin-right: 0.55rem; flex: none; }
+/* "BitDefender Helper tool": the last word in a lighter weight (as in the docs/logo lockup), never wrapped. Below 1366 px
+   the links need the room: the mark alone stays, the link keeps the full name as label and tooltip (navbar block below). */
+.navbar-brand .edr-brand-name { white-space: nowrap; }
+/* Set apart by weight only: a lighter colour would drop the word below 4.5:1 contrast on the navbar. */
+.navbar-brand .edr-brand-tool { font-weight: 400; }
+.edr-user-menu { min-width: 15rem; }
+
+/* ── Buttons ── */
+.btn-edr { background: var(--edr-primary); border-color: var(--edr-primary); color: white; }
+.btn-edr:hover, .btn-edr:focus-visible { background: var(--edr-dark); border-color: var(--edr-dark); color: white; }
+.btn-edr:disabled { background: var(--edr-primary); border-color: var(--edr-primary); color: white; }
+
+/* ── Cards ── */
+.card { border: none; box-shadow: 0 1px 3px var(--border); background: var(--bg-card); color: var(--text); }
+.card-header.bg-white, .card-footer.bg-white { background: var(--bg-card) !important; color: var(--text); }
+
+/* ── Typography ── */
+.text-muted { color: var(--text-muted) !important; }
+.font-mono { font-family: var(--mono); }
+.form-control.font-mono { font-size: 0.875rem; }
+
+/* ── List groups ── */
+.list-group-item { background: var(--bg-card) !important; color: var(--text); border-color: var(--border) !important; }
+.list-group-item-action:hover { background: var(--table-hover) !important; color: var(--text); }
+
+/* ── Form controls ── */
+.form-control, .form-select { background-color: var(--bg-card); color: var(--text); border-color: var(--drop-border); }
+html.dark .form-control::placeholder { color: var(--text-muted); }
+.form-control:focus, .form-select:focus { background-color: var(--bg-card); color: var(--text); border-color: var(--edr-primary); box-shadow: 0 0 0 0.2rem rgba(var(--edr-primary-rgb), 0.25); }
+.form-check-input:checked { background-color: var(--edr-primary); border-color: var(--edr-primary); }
+.form-check-input:focus { border-color: var(--edr-primary); box-shadow: 0 0 0 0.2rem rgba(var(--edr-primary-rgb), 0.25); }
+
+/* ── Dark mode: button outlines ── */
+html.dark .btn-outline-primary { color: var(--edr-primary); border-color: var(--edr-primary); background: transparent; }
+html.dark .btn-outline-secondary { color: var(--text-muted); border-color: var(--drop-border); background: transparent; }
+html.dark .btn-outline-danger { color: #f48771; border-color: #f48771; background: transparent; }
+html.dark .btn-outline-primary:hover { background: rgba(var(--edr-primary-rgb), 0.2); color: var(--edr-primary); }
+html.dark .btn-outline-secondary:hover { background: var(--table-hover); color: var(--text); }
+html.dark .btn-outline-danger:hover { background: rgba(244, 135, 113, 0.2); color: #f48771; }
+html.dark .btn:disabled, html.dark .btn.disabled { opacity: 0.4; }
+
+/* ── Muted badges ── */
+.badge-muted-success { background: rgba(103, 191, 168, 0.2); color: #2f7a66; }
+.badge-muted-danger { background: rgba(244, 135, 113, 0.2); color: #b5533c; }
+.badge-muted-warning { background: rgba(220, 200, 120, 0.2); color: #8a7524; }
+.badge-muted-secondary { background: rgba(128, 128, 128, 0.2); color: #5f6a75; }
+.badge-muted-info { background: rgba(100, 180, 220, 0.2); color: #2e708f; }
+.badge-muted-neutral { background: rgba(120, 120, 120, 0.2); color: #595959; }
+html.dark .badge-muted-success, [data-bs-theme="dark"] .badge-muted-success { color: #67bfa8; }
+html.dark .badge-muted-danger, [data-bs-theme="dark"] .badge-muted-danger { color: #f48771; }
+html.dark .badge-muted-warning, [data-bs-theme="dark"] .badge-muted-warning { color: #c9b866; }
+html.dark .badge-muted-secondary, [data-bs-theme="dark"] .badge-muted-secondary { color: #a5adb5; }
+html.dark .badge-muted-info, [data-bs-theme="dark"] .badge-muted-info { color: #64b4dc; }
+html.dark .badge-muted-neutral, [data-bs-theme="dark"] .badge-muted-neutral { color: #9a9a9a; }
+.badge.status-expired { text-decoration: line-through; }
+
+/* ── Nav tabs ── */
+.nav-tabs { border-bottom-color: var(--border); }
+.nav-tabs .nav-link { color: var(--text-muted); border: none; padding: 0.5rem 1rem; }
+.nav-tabs .nav-link:hover { color: var(--text); border: none; }
+.nav-tabs .nav-link.active { color: var(--edr-primary); border: none; border-bottom: 2px solid var(--edr-primary); background: transparent; }
+
+/* ── Tables ── */
+.table { color: var(--text); --bs-table-hover-bg: var(--table-hover); --bs-table-hover-color: var(--text); }
+html.dark .table { --bs-table-bg: var(--bg-card); --bs-table-color: var(--text); }
+html.dark .table > :not(caption) > * > * { background: var(--bg-card); color: var(--text); border-color: var(--border); }
+html.dark .table-hover > tbody > tr:hover > * { background: var(--table-hover); }
+.edr-table thead th { background: var(--bg-card); color: var(--text-muted); font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.edr-table td { white-space: nowrap; vertical-align: middle; font-size: 0.85rem; }
+/* Even rows: every cell top-aligned with the same padding, so the first lines (dates, names, path, badge,
+   buttons sized to the text line) share one baseline; a small secondary line (stage marks / attempt,
+   presence) fits in the fixed row height. */
+.edr-table.edr-selectable > tbody > tr > td { height: 3rem; vertical-align: top; padding-top: 0.55rem; padding-bottom: 0.15rem; }
+.edr-table.edr-selectable td.actions .btn { padding: 0.1rem 0.5rem; font-size: 0.75rem; line-height: 1.2; }
+.edr-table.edr-selectable > * > tr > * { padding-left: 0.4rem; padding-right: 0.4rem; }
+.edr-table.edr-selectable > * > tr > .num { padding-left: 0.9rem; } /* a number never touches the badge before it */
+/* Lists: Created / Requester / Host / Status stay compact (nowrap, Requester truncates), Path takes the
+   remaining width on one line, numbers are right-aligned tabular figures, Actions sit at the right edge.
+   Every row is one text line high, plus at most one small secondary line (stage marks / attempt,
+   presence), so rows are even and nothing pushes the table wider than its card. */
+.edr-table th.path, .edr-table td.path { width: 100%; }
+.edr-table td.path { min-width: 11rem; max-width: 0; font-family: var(--mono); font-size: 0.8rem; }
+.edr-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.edr-table .date { font-variant-numeric: tabular-nums; }
+.edr-table .cell-trunc { display: block; max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; }
+.edr-table td.detail { max-width: 300px; overflow: hidden; text-overflow: ellipsis; font-size: 0.78rem; color: var(--text-muted); }
+.edr-table .actions { text-align: right; }
+.edr-table .host { display: inline-flex; align-items: center; gap: 0.4rem; vertical-align: top; }
+.edr-table td .badge { vertical-align: 2px; } /* centres the badge on the text line (measured against the dates and host names) */
+/* File path on one line: the directory (muted) gives way first with an ellipsis, the file name stays whole. */
+.path-split { display: flex; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; font-family: var(--mono); }
+.path-split .path-dir { flex: 0 1000 auto; min-width: 2.6em; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); }
+.path-split .path-file { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 500; }
+.path-split .path-sep { flex: none; color: var(--text-muted); }
+.path-split .path-dir + .path-sep + .path-file { max-width: calc(100% - 3.3em); } /* before fitPaths() ran (CSS fallback) */
+/* Shortened by fitPaths() to whole characters (folder in the middle first, the file name last): no CSS clipping. */
+.path-split.fitted > span { flex: none; min-width: 0; max-width: none; }
+.path-split .path-probe { position: absolute; visibility: hidden; }
+/* Secondary line under a badge / hostname: stage marks + "attempt 3 · next 14:05", host presence. */
+.edr-table td .status-sub { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.2rem; color: var(--text-muted); font-size: 0.7rem; line-height: 1; }
+.edr-table td .status-sub .req-marks { margin: 0; }
+.edr-table td .status-sub .req-marks:not(:only-child) { display: none; } /* the badge names the stage; the attempt line takes the room */
+.edr-table td .status-reason { margin-left: 0.4rem; color: var(--text-muted); font-size: 0.75rem; }
+.edr-table td .presence-line { max-width: 8rem; margin-top: 0.1rem; font-size: 0.7rem; line-height: 1.1; white-space: nowrap; }
+.edr-table td .presence-line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Actions: one line, right-aligned (password + copy, then Download); a download error note goes under it. */
+.row-actions { display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0.25rem 0.4rem; vertical-align: top; }
+/* A download error note sits under the button (out of flow, so the row keeps its height). */
+.edr-table td.actions { position: relative; }
+.row-actions .dl-note { position: absolute; right: 0.5rem; top: calc(100% - 0.55rem); z-index: 1; max-width: 18rem; margin: 0; padding: 0 0.3rem; text-align: right; background: var(--bg-card); }
+.edr-table td.actions .evicted-label { margin-right: 0; }
+/* Selectable lists: the first column keeps room for the selected-row chevron, its header too. */
+.edr-table.edr-selectable > thead > tr > th:first-child { padding-left: 1.1rem; }
+.req-table.scope-mine .col-requester { display: none; }
+@media (max-width: 1399.98px) {
+  .req-table .col-wide { display: none; } /* Size is also in the details panel */
+  .edr-table .cell-trunc { max-width: 7rem; }
+  .edr-table td.path { min-width: 7.5rem; }
+  .row-actions .archive-hint.compact .copy-btn { display: none; } /* the lock only: its title names the password, the details panel shows it with a copy button */
+}
+.edr-empty { padding: 2rem; text-align: center; color: var(--text-muted); }
+
+/* ── Pagination ── */
+.pagination { --bs-pagination-active-bg: var(--edr-primary); --bs-pagination-active-border-color: var(--edr-primary); --bs-pagination-color: var(--edr-primary); --bs-pagination-hover-color: var(--edr-dark); --bs-pagination-focus-box-shadow: 0 0 0 0.2rem rgba(var(--edr-primary-rgb), 0.25); }
+html.dark .pagination { --bs-pagination-bg: var(--bg-card); --bs-pagination-border-color: var(--border); --bs-pagination-hover-bg: var(--table-hover); --bs-pagination-disabled-bg: var(--bg-card); --bs-pagination-disabled-border-color: var(--border); }
+
+/* ── Online dot ── */
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); opacity: 0.6; flex: none; }
+.dot.online { background: #2f9e7f; opacity: 1; }
+.dot.offline { background: #b5533c; opacity: 1; }
+html.dark .dot.offline { background: #f48771; }
+
+/* ── Host picker ── */
+.host-picker { position: relative; }
+.host-results { position: absolute; z-index: 1000; left: 0; right: 0; top: 100%; margin-top: 2px; max-height: 280px; overflow: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+.host-results .list-group-item { display: grid; grid-template-columns: 12px 1fr; gap: 0.1rem 0.5rem; align-items: center; cursor: pointer; font-size: 0.875rem; }
+.host-results .list-group-item .meta { grid-column: 2; color: var(--text-muted); font-size: 0.78rem; }
+.host-results .list-group-item.note { display: block; cursor: default; color: var(--text-muted); }
+.host-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.25rem 0.25rem 0.75rem; border-radius: 1rem; background: var(--table-hover); border: 1px solid var(--border); font-size: 0.875rem; }
+.host-chip .btn-close { font-size: 0.6rem; padding: 0.35rem; }
+.hint { font-family: var(--mono); font-size: 0.72rem; border-style: dashed; padding: 0.05rem 0.4rem; }
+.form-status.ok { color: #2f7a66; }
+.form-status.err { color: #b5533c; }
+html.dark .form-status.ok { color: #67bfa8; }
+html.dark .form-status.err { color: #f48771; }
+
+/* ── Details drawer (Bootstrap offcanvas) ── */
+.offcanvas.edr-drawer { --bs-offcanvas-width: min(560px, 100vw); background: var(--bg-card); color: var(--text); }
+.edr-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1rem; row-gap: 0.35rem; margin: 0 0 1rem; font-size: 0.875rem; }
+.edr-kv > dt { color: var(--text-muted); font-weight: 500; white-space: nowrap; margin: 0; }
+.edr-kv > dd { color: var(--text); margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.edr-kv > dt, .edr-kv > dd { padding: 0.15rem 0; border-bottom: 1px solid var(--border); }
+.edr-kv > dt:last-of-type, .edr-kv > dd:last-of-type { border-bottom: 0; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--border); }
+.timeline li { position: relative; padding: 0 0 12px 10px; font-size: 0.85rem; }
+.timeline li::before { content: ""; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg-card); border: 2px solid var(--edr-primary); }
+.timeline .when { color: var(--text-muted); font-size: 0.78rem; }
+.timeline .ev-summary { color: var(--text); font-size: 0.8rem; overflow-wrap: anywhere; }
+.timeline .ev-detail { display: none; margin-top: 0.15rem; color: var(--text-muted); font-size: 0.7rem; font-family: var(--mono); overflow-wrap: anywhere; }
+.timeline.show-raw .ev-detail { display: block; }
+.timeline-head { display: flex; align-items: center; margin-bottom: 0.5rem; }
+.timeline-head .ev-raw-toggle { padding: 0 0.25rem; font-size: 0.75rem; color: var(--text-muted); text-decoration: none; }
+.timeline-head .ev-raw-toggle:hover, .timeline-head .ev-raw-toggle:focus-visible, .timeline-head .ev-raw-toggle[aria-pressed="true"] { color: var(--edr-primary); }
+
+/* ── Archive password hint (download ZIP) ── */
+.archive-hint { display: inline-flex; align-items: center; gap: 0.15rem; white-space: nowrap; font-size: 0.75rem; vertical-align: middle; }
+.archive-hint code { color: var(--edr-primary); background: var(--table-hover); padding: 0 0.3rem; border-radius: 3px; font-size: 0.75rem; }
+.archive-hint .copy-btn { padding: 0 0.2rem; line-height: 1; color: var(--text-muted); text-decoration: none; }
+.archive-hint.compact { gap: 0.1rem; }
+.row-actions .archive-hint.compact .archive-pw { display: none; } /* lock (+ copy): the title names the password, the panel shows it; the path gets the room */
+.archive-hint .copy-btn:hover, .archive-hint .copy-btn:focus-visible { color: var(--edr-primary); }
+.detail-actions .archive-hint { align-self: center; }
+/* ── Request details: a full-width dock below the cards / list (never inside a table) ── */
+.expandable { cursor: pointer; }
+.expandable.expanded, .edr-table tr.expandable.expanded > td { background: var(--table-hover); }
+/* Selected row: accent bar + a small chevron pointing down to the panel. The first cell keeps the
+   chevron's room on every row, so selecting never shifts the text. */
+.edr-table tr.expandable > td:first-child { position: relative; padding-left: 1.1rem; }
+.edr-table tr.expandable.expanded > td:first-child { box-shadow: inset 3px 0 0 var(--edr-primary); }
+.edr-table tr.expandable.expanded > td:first-child::before { content: ""; position: absolute; left: 0.45rem; top: 50%; width: 0.38rem; height: 0.38rem;
+  border-right: 2px solid var(--edr-primary); border-bottom: 2px solid var(--edr-primary); transform: translateY(-70%) rotate(45deg); }
+.edr-table.edr-selectable tr.expandable.expanded > td:first-child::before { top: 1.2rem; } /* on the first text line (cells are top-aligned) */
+/* Status page rows link to the request's page (/dashboard/requests/<id>) */
+.request-link { color: inherit; text-decoration: none; }
+.request-link:hover, .request-link:focus-visible, .expandable:hover .request-link .lu { color: var(--edr-primary) !important; }
+.detail-dock > .request-detail { background: var(--bg-card); border-radius: 6px; box-shadow: 0 1px 3px var(--border); }
+.request-detail { padding: 0.9rem 1rem 1rem; border-left: 3px solid var(--edr-primary); cursor: default; overflow: hidden; transition: opacity 0.2s ease; }
+.request-detail.is-swapping { opacity: 0.55; }
+.detail-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; min-width: 0; }
+.detail-head .detail-file { color: var(--text-muted); font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* Hostname links to its Hosts entry (/dashboard/hosts/<name>) */
+.host-link { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; }
+.host-link:hover, .host-link:focus-visible { color: var(--edr-primary); border-bottom-style: solid; }
+.detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr); gap: 0.5rem 2rem; align-items: start; }
+.detail-grid .edr-kv { margin-bottom: 0; }
+@media (max-width: 1200px) { .detail-grid { grid-template-columns: 1fr; } }
+.copy-buffer { position: fixed; top: -1000px; left: -1000px; opacity: 0; }
+
+/* ── Status page ── */
+.stat-card .card-body { padding: 0.85rem 1rem; }
+.stat-title { color: var(--text-muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.35rem; }
+.stat-value { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.3rem; }
+.stat-value .badge { font-size: 0.85rem; }
+.stat-line { color: var(--text-muted); font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-counts { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.stat-counts .badge { font-size: 0.72rem; font-weight: 500; }
+.text-danger-muted { color: #b5533c; }
+html.dark .text-danger-muted { color: #f48771; }
+
+.edr-progress { height: 0.6rem; background: var(--table-hover); }
+.edr-progress-lg { height: 0.8rem; }
+.progress-bar.bg-edr { background-color: var(--edr-primary); }
+.progress-bar.bg-edr-success { background-color: #67bfa8; }
+.progress-bar.bg-edr-warning { background-color: #c9b866; }
+.progress-bar.bg-edr-danger { background-color: #f48771; }
+.progress-bar.bg-edr-muted { background-color: #a5adb5; }
+
+.status-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto; gap: 0.5rem 1.25rem; align-items: center; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+.status-row:last-child { border-bottom: 0; }
+.status-row:hover { background: var(--table-hover); }
+.status-host { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
+.status-path { font-size: 0.78rem; min-width: 0; }
+.status-meta { color: var(--text-muted); font-size: 0.75rem; }
+.status-progress-label { display: flex; font-size: 0.75rem; margin-top: 0.2rem; }
+.status-error { color: #b5533c; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.dark .status-error { color: #f48771; }
+@media (max-width: 768px) { .status-row { grid-template-columns: 1fr; } }
+.stat-line .edr-progress { margin: 0.2rem 0 0.3rem; }
+.evicted-label { display: inline-flex; align-items: center; white-space: nowrap; margin-right: 0.35rem; }
+.row-actions .evicted-label { line-height: 1.5; }
+
+/* ── File path input (auto-growing textarea, Enter submits) ── */
+.path-input { resize: none; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; line-height: 1.4; max-height: calc(6 * 1.4em + 0.75rem + 2px); }
+/* Drawer: full path as a copyable monospace block */
+.path-block { display: flex; align-items: flex-start; gap: 0.25rem; background: var(--table-hover); border: 1px solid var(--border); border-radius: 4px; padding: 0.3rem 0.25rem 0.3rem 0.5rem; }
+.path-block code { flex: 1 1 auto; min-width: 0; color: var(--text); font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; user-select: all; }
+.path-block .copy-btn { flex: none; padding: 0 0.2rem; line-height: 1; color: var(--text-muted); text-decoration: none; }
+.path-block .copy-btn:hover, .path-block .copy-btn:focus-visible { color: var(--edr-primary); }
+
+/* Running build next to the brand (git sha · image tag), filled from /health.
+   The navbar paints the last stamp it saw (localStorage) and the box keeps room
+   for a "1234567 · main" stamp, so the nav items to its right do not move when
+   the /health answer lands. flex: none keeps it from shrinking on narrow bars. */
+.edr-build-badge { color: inherit; opacity: .75; font-size: .72rem; margin-left: .25rem; margin-right: 1rem; padding: .1rem .4rem; border: 1px solid currentColor; border-radius: 3px; white-space: nowrap; align-self: center; flex: none; box-sizing: content-box; min-width: 18ch; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; text-align: center; font-variant-numeric: tabular-nums; }
+.navbar .edr-build-badge { color: var(--edr-nav-text, inherit); }
+
+/* Host presence tracker (presence.js) */
+.presence-line { display: flex; align-items: center; gap: 0.3rem; color: var(--text-muted); font-size: 0.75rem; line-height: 1.3; margin-top: 0.15rem; }
+.presence-line .lu { flex: none; }
+.host-results .list-group-item .presence-line { grid-column: 2; margin-top: 0; }
+.presence-bars { display: flex; align-items: flex-end; gap: 4px; height: 44px; margin: 0.4rem 0 0.2rem; }
+.presence-bar { position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: 16px; height: 100%; padding-bottom: 14px; }
+.presence-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 14px; background: var(--table-hover); border-radius: 2px; }
+.presence-bar-fill { position: relative; width: 100%; background: var(--edr-primary); border-radius: 2px; }
+.presence-bar.empty .presence-bar-fill { background: transparent; }
+.presence-bar-day { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 0.65rem; color: var(--text-muted); line-height: 14px; }
+.presence-meta { color: var(--text-muted); font-size: 0.75rem; }
+
+/* Health summary: navbar dot next to "Status" (edr-navbar.js) and the reasons above the Status cards */
+/* The dot sits on the Status icon's top-right corner (out of flow), so it
+   appearing or clearing never shifts the nav items. */
+.edr-nav-icon { position: relative; display: inline-block; width: 1em; height: 1em; vertical-align: -0.125em; }
+.edr-nav-icon > .lu { display: block; }
+.edr-health-dot { position: absolute; top: -0.22rem; right: -0.3rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7); pointer-events: none; }
+.edr-health-dot.critical { background: #e0533c; }
+.edr-health-dot.warning { background: #e3a92b; }
+.status-health { font-size: 0.85rem; }
+.status-health-title { font-weight: 600; margin-bottom: 0.15rem; }
+.status-health-list { padding-left: 1.4rem; }
+.status-health-list li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Firewall check card on the Status page (network.js) */
+.net-table td { font-size: 0.8rem; vertical-align: top; }
+.net-table .net-host { font-weight: 600; overflow-wrap: anywhere; }
+.net-table .net-detail { min-width: 14rem; overflow-wrap: anywhere; }
+.net-table .net-hint { color: var(--text-muted); font-size: 0.75rem; margin-top: 0.15rem; }
+.net-summary { display: flex; align-items: flex-start; padding: 0.5rem 0.75rem; border-radius: 4px; margin-bottom: 0.5rem; font-size: 0.82rem; border-left: 3px solid; }
+.net-summary > .lu { margin-top: 0.15rem; flex: none; }
+.net-summary.fail { border-color: #b5533c; background: rgba(181, 83, 60, 0.08); }
+.net-summary.ok { border-color: #2f9e7f; background: rgba(47, 158, 127, 0.08); }
+.mail-config { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 1rem; margin: 0; }
+.mail-config dt { font-weight: 500; color: var(--text-muted); }
+.mail-config dd { margin: 0; overflow-wrap: anywhere; }
+.digest-frame { display: block; width: 100%; height: 36rem; border: 1px solid var(--border); border-radius: 0.375rem; background: #fff; }
+
+/* ── Status page: green state + queue bar animations ── */
+:root { --ok: #17a862; --ok-rgb: 23, 168, 98; }
+.status-ok { display: flex; align-items: center; gap: 0.85rem; padding: 0.7rem 1rem; border: 1px solid rgba(var(--ok-rgb), 0.35); border-radius: 6px; position: relative; overflow: hidden;
+  background: linear-gradient(90deg, rgba(var(--ok-rgb), 0.12), rgba(var(--ok-rgb), 0.04)); animation: ok-in 0.45s ease-out both; }
+.status-ok::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(var(--ok-rgb), 0.16) 50%, transparent 65%); transform: translateX(-100%); animation: ok-sweep 6s ease-in-out 0.6s infinite; pointer-events: none; }
+.status-ok-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ok); color: #fff; animation: ok-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, ok-ring 2.4s ease-out 0.6s infinite; }
+.status-ok-check { stroke-dasharray: 24; stroke-dashoffset: 24; animation: ok-draw 0.45s ease-out 0.3s forwards; }
+.status-ok-title { display: block; color: var(--text); font-size: 0.95rem; line-height: 1.2; }
+.status-ok-detail { display: block; color: var(--text-muted); font-size: 0.78rem; }
+@keyframes ok-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes ok-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ok-draw { to { stroke-dashoffset: 0; } }
+@keyframes ok-ring { 0% { box-shadow: 0 0 0 0 rgba(var(--ok-rgb), 0.45); } 70%, 100% { box-shadow: 0 0 0 12px rgba(var(--ok-rgb), 0); } }
+@keyframes ok-sweep { 0% { transform: translateX(-100%); } 45%, 100% { transform: translateX(100%); } }
+
+.badge-live { display: inline-flex; align-items: center; gap: 0.4rem; }
+.live-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ok); animation: live-pulse 2s ease-out infinite; }
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(var(--ok-rgb), 0.55); } 70%, 100% { box-shadow: 0 0 0 6px rgba(var(--ok-rgb), 0); } }
+
+.queue-flow .card-body { padding: 0.85rem 1rem; }
+.queue-bar { position: relative; display: flex; gap: 3px; height: 34px; border-radius: 6px; overflow: hidden; background: var(--table-hover); }
+.queue-seg { flex: 0 0 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0 0.7rem; color: #fff; font-size: 0.78rem; white-space: nowrap; overflow: hidden;
+  transition: flex-grow 0.6s cubic-bezier(0.3, 0.8, 0.3, 1), padding 0.4s ease, opacity 0.4s ease; }
+.queue-seg.empty { padding: 0; opacity: 0; width: 0; margin-left: -3px; }
+.queue-seg strong { font-size: 0.9rem; }
+.q-pending { --q: var(--edr-primary); }
+.q-waiting { --q: #d99a1c; }
+.q-processing { --q: var(--ok); }
+.q-completed { --q: var(--ok); }
+.q-failed { --q: #d9534f; }
+.q-cancelled { --q: #a5adb5; }
+.queue-seg { background-color: var(--q); }
+.queue-seg.q-processing { background-image: linear-gradient(110deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.35) 50%, rgba(255, 255, 255, 0) 70%); background-size: 220% 100%; animation: q-flow 1.6s linear infinite; }
+.queue-seg.q-waiting { animation: q-breathe 2.6s ease-in-out infinite; }
+.queue-idle { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ok); font-size: 0.8rem; font-weight: 600; opacity: 0; transition: opacity 0.5s ease;
+  background: linear-gradient(100deg, rgba(var(--ok-rgb), 0.1) 30%, rgba(var(--ok-rgb), 0.24) 50%, rgba(var(--ok-rgb), 0.1) 70%); background-size: 220% 100%; animation: q-flow 4s linear infinite; }
+.queue-bar.idle .queue-idle { opacity: 1; }
+@keyframes q-flow { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+@keyframes q-breathe { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+.queue-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin-top: 0.55rem; color: var(--text-muted); font-size: 0.75rem; }
+.queue-key { display: inline-flex; align-items: center; gap: 0.35rem; }
+.queue-key strong { color: var(--text); display: inline-block; }
+.queue-swatch { width: 0.6rem; height: 0.6rem; border-radius: 2px; background: var(--q); }
+.bump { animation: q-bump 0.5s ease-out; }
+@keyframes q-bump { 0% { transform: scale(1); } 35% { transform: scale(1.45); color: var(--ok); } 100% { transform: scale(1); } }
+/* No prefers-reduced-motion override: the dashboard is used through remote desktop sessions that report reduced motion, and the motion is wanted there. */
+/* Bootstrap switches the progress bar's width transition and stripes off under reduced motion: put them back for the Status page bars. */
+.edr-progress .progress-bar { transition: width 0.6s ease; }
+.edr-progress .progress-bar-animated { animation: 1s linear infinite progress-bar-stripes; }
+
+/* ── Request animation: hand-off ticket + pipeline under the button ── */
+.btn-edr.is-busy .lu { display: none; }
+.btn-edr.is-busy::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.4em; vertical-align: -0.08em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: req-spin 0.7s linear infinite; }
+.btn-edr.is-done, .btn-edr.is-done:disabled { background: var(--ok); border-color: var(--ok); transition: background 0.25s ease, border-color 0.25s ease; }
+.req-ticket { position: fixed; z-index: 2000; pointer-events: none; transform: translate(-50%, -50%); max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--mono, ui-monospace, monospace); font-size: 0.75rem; line-height: 1; color: #fff; background: var(--edr-primary); border-radius: 2px; padding: 0.4rem 0.6rem; box-shadow: 0 6px 18px rgba(var(--edr-primary-rgb), 0.35); }
+.edr-table tr.arriving > td { opacity: 0; }
+.edr-table tr.arrived > td { animation: req-arrive 1.4s ease-out; }
+@keyframes req-arrive { 0% { opacity: 0; background-color: rgba(var(--edr-primary-rgb), 0.28); } 20% { opacity: 1; background-color: rgba(var(--edr-primary-rgb), 0.28); } 100% { background-color: transparent; } }
+@keyframes req-spin { to { transform: rotate(360deg); } }
+
+.req-pipe { margin-top: 0.9rem; animation: req-pipe-in 0.35s ease-out both; }
+@keyframes req-pipe-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.req-pipe-label { color: var(--text-muted); font-size: 0.75rem; margin-bottom: 0.35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-pipe-track { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.req-pipe-track::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 5px; height: 2px; background: var(--border); }
+.req-pipe-track > i { position: absolute; left: 12.5%; top: 4px; height: 4px; width: 0; border-radius: 2px; background: var(--edr-primary); transition: width 1s cubic-bezier(0.45, 0, 0.25, 1), background-color 0.4s ease; }
+/* The segment towards the next stage: a dot travels along it left to right while the request waits there. */
+.req-pipe-track > b { position: absolute; top: 3px; height: 6px; width: 25%; left: 12.5%; overflow: hidden; pointer-events: none; transition: left 1s cubic-bezier(0.45, 0, 0.25, 1); }
+.req-pipe-track > b::after { content: ""; position: absolute; top: 0; left: 0; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--edr-primary);
+  box-shadow: 0 0 6px 1px rgba(var(--edr-primary-rgb), 0.55); animation: req-run 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+.req-pipe.ready .req-pipe-track > b, .req-pipe.bad .req-pipe-track > b { display: none; }
+.req-pipe.ready .req-pipe-track > b::after, .req-pipe.bad .req-pipe-track > b::after { animation: none; }
+@keyframes req-run { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+.pipe-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; text-align: center; color: var(--text-muted); font-size: 0.68rem; font-weight: 600; line-height: 1.15; }
+.pipe-step::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-card); border: 2px solid var(--border); transition: background-color 0.3s ease, border-color 0.3s ease; }
+.pipe-step.done::before { background: var(--edr-primary); border-color: var(--edr-primary); }
+.pipe-step.on { color: var(--text); }
+.pipe-step.on::before { background: var(--edr-primary); border-color: var(--edr-primary); animation: req-ping 1.4s ease-out infinite; }
+.req-pipe.ready .pipe-step::before, .req-pipe.ready .pipe-step.on::before { background: var(--ok); border-color: var(--ok); animation: none; }
+.req-pipe.ready .req-pipe-track > i { background: var(--ok); }
+.req-pipe.ready .pipe-step { color: var(--text); }
+.req-pipe.bad .pipe-step.on::before { background: #d9534f; border-color: #d9534f; animation: none; }
+.req-pipe.bad .pipe-step.on { color: #b5533c; }
+.req-pipe.bad .req-pipe-track > i { background: #d9534f; }
+@keyframes req-ping { 0% { box-shadow: 0 0 0 0 rgba(var(--edr-primary-rgb), 0.5); } 70%, 100% { box-shadow: 0 0 0 8px rgba(var(--edr-primary-rgb), 0); } }
+
+.req-marks { display: inline-flex; gap: 3px; margin-left: 0.45rem; vertical-align: middle; }
+.req-marks b { width: 10px; height: 4px; border-radius: 2px; background: var(--border); }
+.req-marks b.done { background: var(--edr-primary); }
+.req-marks b.on { background: var(--edr-primary); animation: req-blink 1.2s ease-in-out infinite; }
+@keyframes req-blink { 50% { opacity: 0.3; } }
+/* ── Download button: green progress fill on click, timed by the browser's download start (app.js
+   drives .dl-bar / .dl-arrow / .dl-check with the Web Animations API). Request rows that turn ready
+   get a one-time green wash (.row-wash, an overlay in the list's scroll container). Deliberately
+   outside any reduced-motion block. ── */
+.dl-btn { position: relative; overflow: hidden; isolation: isolate; }
+.dl-bar { position: absolute; inset: 0; z-index: -1; background: var(--ok); transform-origin: 0 50%; transform: scaleX(0); opacity: 0; pointer-events: none; }
+.dl-btn.dl-bad .dl-bar { background: #d9534f; }
+.dl-ico { width: 1em; height: 1em; vertical-align: -0.14em; overflow: visible; }
+.dl-ico .dl-arrow, .dl-ico .dl-check { transform-box: fill-box; transform-origin: 50% 50%; }
+.dl-ico .dl-check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.dl-note { margin-left: 0.5rem; white-space: normal; }
+.dl-frame { position: absolute; width: 0; height: 0; border: 0; visibility: hidden; }
+
+.table-responsive { position: relative; }
+.row-wash { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; animation: wash-tint 2.6s ease-out forwards; }
+.row-wash::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 34%; transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(var(--ok-rgb), 0), rgba(var(--ok-rgb), 0.3) 55%, rgba(var(--ok-rgb), 0)); animation: wash-band 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.row-wash::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: var(--ok); opacity: 0; animation: wash-edge 2.6s ease-out forwards; }
+@keyframes wash-band { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@keyframes wash-tint { 0% { background: rgba(var(--ok-rgb), 0); } 30% { background: rgba(var(--ok-rgb), 0.13); } 100% { background: rgba(var(--ok-rgb), 0); } }
+@keyframes wash-edge { 0% { opacity: 0; } 15%, 60% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Verification report card (verify.js) */
+.ver-list { font-size: 0.82rem; }
+.ver-list > li { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+.ver-list > li:last-child { border-bottom: 0; }
+.ver-dot { flex: none; width: 0.65rem; height: 0.65rem; border-radius: 50%; margin-top: 0.3rem; background: #9aa0a6; }
+.ver-dot.ok { background: #2f9e7f; }
+.ver-dot.warn { background: #d4a72c; }
+.ver-dot.fail { background: #c0392b; }
+.ver-dot.pending { background: #4a8fc0; }
+.ver-dot.off { background: transparent; border: 1px solid #9aa0a6; }
+.ver-main { min-width: 0; flex: 1; }
+.ver-id { font-weight: 600; margin-right: 0.35rem; }
+.ver-state { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-right: 0.35rem; }
+.ver-summary { overflow-wrap: anywhere; }
+.ver-hint { color: var(--text-muted); font-size: 0.76rem; margin-top: 0.1rem; }
+.ver-facts { margin-top: 0.15rem; }
+.ver-facts > summary { cursor: pointer; color: var(--text-muted); font-size: 0.74rem; }
+.ver-facts pre { font-size: 0.72rem; margin: 0.25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.ver-text { font-size: 0.72rem; }
+/* MCP briefing card (mcp-skills.js): the document as plain text, scrolled inside the card */
+.mcp-doc { font-size: 0.74rem; line-height: 1.45; max-height: 32rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); background: var(--bg-subtle, rgba(127, 127, 127, 0.06)); border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.6rem 0.8rem; }
+.mcp-formats { min-width: 22rem; }
+/* MCP usage card (mcp-usage.js): tiles, a stacked column timeline, inline bars per tool */
+.mu-totals { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.mu-tile { flex: 1 1 8rem; border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.45rem 0.7rem; }
+.mu-tile-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.mu-tile-value { font-size: 1.05rem; font-weight: 600; color: var(--text); }
+.mu-section-title { font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--text); }
+.mu-timeline { display: flex; align-items: flex-end; gap: 2px; height: 90px; padding: 4px; border-radius: 6px; background: var(--table-hover); }
+.mu-col { flex: 1 1 0; min-width: 2px; height: 100%; display: flex; align-items: flex-end; }
+.mu-stack { width: 100%; display: flex; flex-direction: column; border-radius: 2px 2px 0 0; overflow: hidden; transition: height 0.5s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.mu-stack > div { flex-basis: 0; min-height: 0; }
+.mu-ok { background: var(--edr-primary); }
+.mu-err { background: #d9534f; }
+.mu-legend { display: flex; gap: 1rem; font-size: 0.75rem; color: var(--text-muted); }
+.mu-key { display: inline-flex; align-items: center; gap: 0.35rem; }
+.mu-swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; }
+.mu-barcol { width: 18%; min-width: 6rem; }
+.mu-bar { display: flex; height: 0.6rem; border-radius: 3px; overflow: hidden; background: var(--table-hover); }
+.mu-bar > div { height: 100%; transition: width 0.5s ease; }
+.mu-table td { vertical-align: top; font-size: 0.8rem; }
+.mu-unused td { color: var(--text-muted); }
+.mu-tool { font-size: 0.78rem; }
+.mu-args { max-width: 32rem; }
+.mu-pre { font-size: 0.72rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 8rem; overflow: auto; }
+.mu-issue { color: #b5533c; overflow-wrap: anywhere; }
+.mcp-formats .dropdown-item { white-space: normal; padding-top: 0.35rem; padding-bottom: 0.35rem; }
+.mcp-formats .mcp-format-desc { display: block; font-size: 0.74rem; color: var(--text-muted); }
+/* ── Navbar (edr-navbar.js NAV): one bar, every page a direct link, two lines ──
+   Brand on the left (the version pill under it), the account controls on the right, the links in between as ONE
+   list: the daily-work pages on line 1, a fixed break (.edr-nav-break, a full-width zero-height item), the status /
+   admin / reference pages on line 2, a little smaller. Both lines have a fixed height, so the bar is the same
+   height on every page and nothing moves between pages. Element-qualified so it applies over either theme's rules. */
+edr-navbar { display: block; margin-bottom: 1.5rem; --edr-nav-l1: 2.75rem; --edr-nav-l2: 2.125rem; }
+edr-navbar .edr-nav { padding-top: 0.25rem; padding-bottom: 0.25rem; --bs-navbar-nav-link-padding-x: 0.6rem; }
+edr-navbar .edr-nav > .container-fluid {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: var(--edr-nav-l1) minmax(var(--edr-nav-l2), auto);
+  column-gap: 1.25rem; align-items: center; min-height: 0;
+}
+edr-navbar .edr-nav .navbar-brand { grid-column: 1; grid-row: 1; margin-right: 0; padding: 0; }
+edr-navbar .edr-nav .edr-build-badge { grid-column: 1; grid-row: 2; justify-self: start; margin: 0 0 0 1.85rem; }
+edr-navbar .edr-nav .edr-nav-tools { grid-column: 3; grid-row: 1; }
+edr-navbar .edr-nav-list { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; flex-direction: row; flex-wrap: wrap; align-content: flex-start; column-gap: 0.125rem; min-width: 0; }
+edr-navbar .edr-nav-break { flex: 0 0 100%; height: 0; list-style: none; }
+edr-navbar .edr-nav-list .nav-item { display: flex; align-items: center; }
+edr-navbar .edr-nav-l1 { height: var(--edr-nav-l1); }
+edr-navbar .edr-nav-l2 { height: var(--edr-nav-l2); }
+edr-navbar .edr-nav-list .nav-link { display: flex; align-items: center; white-space: nowrap; padding-top: 0.3rem; padding-bottom: 0.3rem; }
+edr-navbar .edr-nav-l2 .nav-link { font-size: 0.8rem; padding-top: 0.2rem; padding-bottom: 0.2rem; }
+edr-navbar .edr-nav-l2 .nav-link .lu { opacity: 0.85; }
+/* Keyboard focus: a visible ring on every navbar link and the brand, both themes, light and dark */
+edr-navbar .nav-link:focus-visible, edr-navbar .navbar-brand:focus-visible {
+  outline: 2px solid currentColor; outline-offset: -3px; box-shadow: none; border-radius: 2px;
+}
+/* Pending actions count: a pill after the label (the last link of line 1, so its width moves nothing) */
+.edr-nav-count {
+  display: inline-block; min-width: 1.25rem; margin-left: 0.4rem; padding: 0 0.35rem; border-radius: 999px;
+  background: #c2410c; color: #fff; font-size: 0.68rem; font-weight: 600; line-height: 1.1rem; text-align: center;
+}
+/* Below 1366 px the brand shows its mark alone (the link keeps the full name as label and tooltip) and the version
+   pill goes (it stays in the account menu and on the Status page). Below 1200 px the links move closer together.
+   Below 1100 px the links show their labels only and the account button its icon (the name is its tooltip and
+   heads the menu); the health dot then sits at the corner of the Status label. */
+@media (max-width: 1365.98px) {
+  edr-navbar .navbar-brand .edr-brand-name { display: none; }
+  edr-navbar .navbar-brand .edr-brand-mark { margin-right: 0; }
+  edr-navbar .edr-nav .edr-build-badge { display: none !important; }
+}
+@media (max-width: 1199.98px) {
+  edr-navbar .edr-nav { --bs-navbar-nav-link-padding-x: 0.45rem; }
+}
+@media (max-width: 1099.98px) {
+  edr-navbar .edr-nav > .container-fluid { column-gap: 0.75rem; }
+  edr-navbar .edr-nav-list .nav-link .lu { display: none; }
+  edr-navbar .edr-nav-list .edr-nav-icon { width: 0; margin: 0 !important; }
+  edr-navbar .edr-nav-list .edr-health-dot { right: auto; left: -0.45rem; top: -0.3rem; }
+  edr-navbar .edr-user-name { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  edr-navbar .edr-user-btn .lu { margin-right: 0 !important; }
+}
+/* Below 900 px: brand and account controls on top, the list under them at full width; each line wraps further
+   when it must, and the break still starts the second group on a new line. */
+@media (max-width: 899.98px) {
+  edr-navbar { --edr-nav-l1: 2.25rem; --edr-nav-l2: 2rem; }
+  edr-navbar .edr-nav > .container-fluid { grid-template-rows: 2.75rem auto; row-gap: 0.125rem; }
+  edr-navbar .edr-nav-list { grid-column: 1 / -1; grid-row: 2; margin-left: -0.45rem; padding-bottom: 0.25rem; }
+}
