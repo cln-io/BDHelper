@@ -84,7 +84,7 @@
     "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^10.17.0",
     "jest": "^30.5.2",
-    "redoc": "2.5.4",
+    "redoc": "3.4.1",
     "supertest": "^7.3.2",
     "swagger-ui-dist": "5.36.0",
     "ts-jest": "^29.4.15",
